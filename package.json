@@ -1,0 +1,17 @@
+{
+  "name": "together",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Together connects Indian creators with brands.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "express": "^4.22.3"
+  }
+}
