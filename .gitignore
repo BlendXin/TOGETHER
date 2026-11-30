@@ -1,0 +1,9 @@
+# Secrets: never commit. Put META_APP_SECRET etc. in .env (see .env.example).
+.env
+.env.*
+!.env.example
+
+node_modules/
+data/
+*.db
+*.db-journal
