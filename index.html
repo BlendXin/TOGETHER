@@ -19,6 +19,17 @@
   <canvas id="scene" aria-label="Interactive 3D model of the EazyVend MAX vending machine" role="img"></canvas>
   <div class="loader" id="loader"><span></span>Loading 3D machine…</div>
 
+  <!-- "See inside" explorer: clickable labels on the machine's parts + an info card -->
+  <div class="explore" id="explore" hidden>
+    <div id="hotspots"></div>
+    <div class="explore-card" aria-live="polite">
+      <p class="eyebrow">Inside the machine</p>
+      <h3 id="ex-title">Explore inside</h3>
+      <p id="ex-text">Tap a highlighted part, or the part itself, to see how it works.</p>
+      <button type="button" class="btn btn-ghost btn-small" id="ex-close">Close the machine</button>
+    </div>
+  </div>
+
   <header class="nav">
     <a href="#top" class="logo"><img src="assets/blendx-logo-white.png" alt="BlendX Automations" class="logo-img" /></a>
     <nav>
@@ -43,7 +54,7 @@
           <a href="#how" class="btn">See how it works</a>
           <button type="button" class="btn btn-ghost" id="xray-toggle" aria-pressed="false">See inside the machine</button>
         </div>
-        <p class="tap-hint">Tip: tap the screen on the 3D machine to order a drink yourself.</p>
+        <p class="tap-hint">Tip: tap the screen on the 3D machine to order a drink, or open it and tap any part to see it working.</p>
         <ul class="stats">
           <li><strong>&lt;15 s</strong><span>per drink</span></li>
           <li><strong>6</strong><span>hot &amp; cold flavours</span></li>
@@ -83,13 +94,13 @@
       <article class="step panel" data-view="dose" data-step="4">
         <span class="step-num">04</span>
         <h3>Precise premix + water</h3>
-        <p>One of six premix canisters doses the exact amount of powder while water arrives from the 5&nbsp;L cold tank (down to 5&nbsp;°C) or the 5&nbsp;L hot tank (up to 90&nbsp;°C).</p>
+        <p>One of six premix canisters doses the exact amount of powder, which drops into a separate mixing cup. Water from the two 25&nbsp;L cans is chilled (down to 5&nbsp;°C) or heated (up to 90&nbsp;°C) on its way in.</p>
       </article>
 
       <article class="step panel" data-view="mix" data-step="5">
         <span class="step-num">05</span>
         <h3>Cyclone mixing</h3>
-        <p>The cyclone mixing system whips the shake smooth and pours it straight into the cup. No lumps, same taste every time.</p>
+        <p>The water enters the mixing cup at an angle and spins into a cyclone vortex that blends powder and water smooth, then the shake pours into your cup. No lumps, same taste every time.</p>
       </article>
 
       <article class="step panel" data-view="collect" data-step="6">
@@ -105,7 +116,7 @@
         <p class="eyebrow">Features</p>
         <h2>Smart · Hygienic · Profitable</h2>
         <div class="grid">
-          <div class="card"><h4>Hot &amp; cold in one machine</h4><p>Cold drinks down to 5&nbsp;°C and hot drinks up to 90&nbsp;°C, from separate 5&nbsp;L tanks.</p></div>
+          <div class="card"><h4>Hot &amp; cold in one machine</h4><p>Cold drinks down to 5&nbsp;°C and hot drinks up to 90&nbsp;°C, temperature-controlled for every drink.</p></div>
           <div class="card"><h4>6-lane beverage system</h4><p>Up to 6 flavours from tall 1–1.5&nbsp;kg canisters, plus configurable combination drinks.</p></div>
           <div class="card"><h4>21.5" smart touchscreen</h4><p>Android touchscreen where customers customise dilution and quantity and see nutrition details.</p></div>
           <div class="card"><h4>Automatic cup drop</h4><p>A fresh cup every time, with a cup sensor and automatic glass door on the dispense area.</p></div>
@@ -113,7 +124,7 @@
           <div class="card"><h4>Humidity control</h4><p>Built-in cabin humidity control keeps the premix in good condition and prevents clogging.</p></div>
           <div class="card"><h4>QR / UPI payments</h4><p>Accepts all QR-based payments through your own Paytm payment gateway.</p></div>
           <div class="card"><h4>Remote management</h4><p>Wi-Fi / Ethernet connectivity, Bluetooth configuration and remote access to manage the machine.</p></div>
-          <div class="card"><h4>Fully unmanned</h4><p>Stands alone on lockable caster wheels, with up to 40&nbsp;L of water storage and a waste-water container.</p></div>
+          <div class="card"><h4>Fully unmanned</h4><p>Stands alone on lockable caster wheels, with two 25&nbsp;L water cans (about 50&nbsp;L) and a waste-water bucket inside.</p></div>
         </div>
       </div>
     </section>
@@ -130,7 +141,7 @@
           <tr><th>Power</th><td>240 V, 50 Hz, 2400 W max</td></tr>
           <tr><th>Material</th><td>Powder-coated galvanised iron body, stainless-steel tray, SS304 tanks</td></tr>
           <tr><th>Temperature</th><td>Cold to 5 °C · Hot to 90 °C</td></tr>
-          <tr><th>Tanks</th><td>5 L cold + 5 L hot · up to 40 L water storage</td></tr>
+          <tr><th>Water</th><td>2 × 25 L water cans (≈ 50 L) + waste-water bucket</td></tr>
           <tr><th>Cups</th><td>100–120 cups</td></tr>
           <tr><th>Flavours</th><td>Up to 6 (hot &amp; cold) + combinations</td></tr>
           <tr><th>Screen</th><td>21.5" touchscreen, Android 4/32</td></tr>
@@ -234,7 +245,7 @@
         <details><summary>Where is it a good fit?</summary><p>High-footfall places: gyms, colleges and hostels, offices, hospitals, hotels and malls. Anywhere people want a fresh drink without a counter or staff.</p></details>
         <details><summary>Can I use my own protein brand?</summary><p>Usually, yes. Every premix has to be checked with our installation team before it goes into the machine, because not all beverages are compatible.</p></details>
         <details><summary>Does it only make protein shakes?</summary><p>No. It serves hot and cold beverages, so you can mix protein shakes with coffee, hot chocolate or other drinks across its 6 lanes.</p></details>
-        <details><summary>Does it need a water line?</summary><p>No. It stands alone with internal tanks (up to 40 L of water storage) and a waste-water container.</p></details>
+        <details><summary>Does it need a water line?</summary><p>No. It runs from two 25 L water cans inside the machine (about 50 L), and waste water collects in a bucket at the bottom.</p></details>
         <details><summary>How do customers pay?</summary><p>By scanning the QR code with any UPI app. You set up your own Paytm payment gateway and we integrate it.</p></details>
         <details><summary>Who services the machine?</summary><p>BlendX Automations, the authorized EazyVend sales &amp; service partner for South India.</p></details>
       </div>

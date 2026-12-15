@@ -204,3 +204,35 @@ address { font-style: normal; color: var(--muted); margin-top: 10px; line-height
 .lightbox:target { display: grid; }
 .lightbox img { max-width: min(1100px, 100%); max-height: 88vh; width: auto; height: auto; border-radius: 10px; }
 .lightbox-close { position: absolute; top: 14px; right: 20px; color: var(--text); font-size: 38px; line-height: 1; text-decoration: none; }
+
+/* "See inside" explorer */
+.explore { position: fixed; inset: 0; z-index: 12; pointer-events: none; }
+#hotspots { position: absolute; inset: 0; }
+.hotspot {
+  position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer;
+  display: flex; align-items: center; gap: 8px; padding: 0; margin: -11px 0 0 -11px;
+  background: none; border: 0; color: var(--text); font: 600 13px/1 var(--font-body);
+}
+.hotspot .dot {
+  width: 22px; height: 22px; border-radius: 50%; flex: none;
+  background: var(--accent); box-shadow: 0 0 0 6px rgba(198,255,61,.25);
+  animation: pulse 1.8s ease-out infinite;
+}
+.hotspot .lbl { background: rgba(11,13,16,.82); border: 1px solid var(--line); padding: 7px 10px; border-radius: 999px; white-space: nowrap; }
+.hotspot:hover .lbl, .hotspot.on .lbl, .hotspot:focus-visible .lbl { border-color: var(--accent); color: var(--accent); }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(198,255,61,.55); } 100% { box-shadow: 0 0 0 14px rgba(198,255,61,0); } }
+.explore-card {
+  position: absolute; left: clamp(16px, 5vw, 72px); bottom: clamp(16px, 6vh, 64px); width: min(360px, calc(100vw - 32px));
+  pointer-events: auto; background: rgba(16,19,24,.9); border: 1px solid rgba(198,255,61,.35);
+  border-radius: var(--radius); padding: 20px 22px; backdrop-filter: blur(14px);
+}
+.explore-card h3 { font-size: 22px; margin-bottom: 8px; }
+.explore-card p:not(.eyebrow) { font-size: 15px; margin-bottom: 14px; }
+@media (max-width: 900px) {
+  .hotspot .lbl { display: none; }
+  .hotspot.on .lbl { display: block; }
+  .explore-card { left: 16px; right: 16px; bottom: 16px; width: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .hotspot .dot { animation: none; } }
+.hero-copy { transition: opacity .4s ease; }
+body.exploring .hero-copy { opacity: 0; pointer-events: none; }
