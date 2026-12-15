@@ -16,7 +16,6 @@ const FLAVOURS = [
   { name: 'Banana', powder: 0xf0dc7a, shake: 0xf3e7a5 },
   { name: 'Mango', powder: 0xf2a33a, shake: 0xf5bb63 },
 ];
-const ACTIVE = 1; // demo drink: chocolate
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -150,66 +149,118 @@ function decal(tex, w, h, x, y, z = FRONT + 0.004) {
   return mesh;
 }
 
-// 21.5" touchscreen
+// 21.5" touchscreen — interactive: visitors tap a drink, options, then "Scan to pay"
+// sel holds the customer's choices; screenState is menu | qr | paid | making | ready
+const sel = { flavour: 1, hot: 0, strong: 0, large: 1 };
 let screenState = 'menu';
+const summary = () => `${FLAVOURS[sel.flavour].name} · ${sel.hot ? 'Hot' : 'Cold'} · ${sel.strong ? 'Strong' : 'Regular'} · ${sel.large ? 'Large' : 'Regular size'}`;
+
+// hit areas on the 1024×576 screen canvas
+const HIT = {
+  tile: (i) => [40 + (i % 3) * 205, 140 + Math.floor(i / 3) * 190, 190, 172],
+  opt: (row, j) => [708 + j * 134, 184 + row * 98, 124, 48],
+  pay: [708, 462, 248, 56],
+  confirm: [600, 380, 360, 60],
+  back: [600, 460, 360, 52],
+};
+const inRect = (x, y, [rx, ry, rw, rh]) => x >= rx && x <= rx + rw && y >= ry && y <= ry + rh;
+
+function drawQR(ctx, ox, oy, size) {
+  // decorative QR-style pattern for the demo (not a real payment code)
+  const n = 25, s = size / n; let seed = 11;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  ctx.fillStyle = '#0b0d10';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (rnd() > 0.5) ctx.fillRect(ox + x * s, oy + y * s, s + 0.5, s + 0.5);
+  for (const [fx, fy] of [[0, 0], [n - 7, 0], [0, n - 7]]) {
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(ox + (fx - 1) * s, oy + (fy - 1) * s, 9 * s, 9 * s);
+    ctx.fillStyle = '#0b0d10'; ctx.fillRect(ox + fx * s, oy + fy * s, 7 * s, 7 * s);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(ox + (fx + 1) * s, oy + (fy + 1) * s, 5 * s, 5 * s);
+    ctx.fillStyle = '#0b0d10'; ctx.fillRect(ox + (fx + 2) * s, oy + (fy + 2) * s, 3 * s, 3 * s);
+  }
+}
+
+function button(ctx, [x, y, w, h], label, primary) {
+  roundRect(ctx, x, y, w, h, h / 2);
+  ctx.fillStyle = primary ? '#c6ff3d' : 'rgba(255,255,255,.08)'; ctx.fill();
+  ctx.fillStyle = primary ? '#11140a' : '#f1efe9'; ctx.font = '700 22px "Inter", sans-serif';
+  ctx.textAlign = 'center'; ctx.fillText(label, x + w / 2, y + h / 2 + 8); ctx.textAlign = 'left';
+}
+
 const screenTex = canvasTexture(1024, 576, (ctx, w, h) => {
   const g = ctx.createLinearGradient(0, 0, w, h);
   g.addColorStop(0, '#14181d'); g.addColorStop(1, '#090b0d');
   ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  const f = FLAVOURS[sel.flavour];
   if (screenState === 'menu') {
     ctx.fillStyle = '#c6ff3d'; ctx.font = '600 22px "Space Grotesk", sans-serif';
     ctx.fillText('FRESH PROTEIN SHAKES', 40, 52);
     ctx.fillStyle = '#f1efe9'; ctx.font = '700 44px "Space Grotesk", sans-serif';
     ctx.fillText('Pick your drink', 40, 104);
-    FLAVOURS.forEach((f, i) => {
-      const x = 40 + (i % 3) * 205, y = 140 + Math.floor(i / 3) * 190;
-      roundRect(ctx, x, y, 190, 172, 20);
-      ctx.fillStyle = i === ACTIVE ? 'rgba(198,255,61,.14)' : 'rgba(255,255,255,.05)'; ctx.fill();
-      if (i === ACTIVE) { ctx.strokeStyle = '#c6ff3d'; ctx.lineWidth = 4; ctx.stroke(); }
-      ctx.beginPath(); ctx.arc(x + 95, y + 64, 40, 0, Math.PI * 2); ctx.fillStyle = hex(f.shake); ctx.fill();
+    FLAVOURS.forEach((fl, i) => {
+      const [x, y, tw, th] = HIT.tile(i);
+      roundRect(ctx, x, y, tw, th, 20);
+      ctx.fillStyle = i === sel.flavour ? 'rgba(198,255,61,.14)' : 'rgba(255,255,255,.05)'; ctx.fill();
+      if (i === sel.flavour) { ctx.strokeStyle = '#c6ff3d'; ctx.lineWidth = 4; ctx.stroke(); }
+      ctx.beginPath(); ctx.arc(x + 95, y + 64, 40, 0, Math.PI * 2); ctx.fillStyle = hex(fl.shake); ctx.fill();
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#f1efe9'; ctx.font = '600 24px "Inter", sans-serif'; ctx.fillText(f.name, x + 95, y + 136);
+      ctx.fillStyle = '#f1efe9'; ctx.font = '600 24px "Inter", sans-serif'; ctx.fillText(fl.name, x + 95, y + 136);
       ctx.fillStyle = '#a3a6ad'; ctx.font = '400 17px "Inter", sans-serif'; ctx.fillText('Hot · Cold', x + 95, y + 160);
       ctx.textAlign = 'left';
     });
     roundRect(ctx, 680, 40, 304, 496, 24); ctx.fillStyle = 'rgba(255,255,255,.04)'; ctx.fill();
-    ctx.fillStyle = '#f1efe9'; ctx.font = '700 30px "Space Grotesk", sans-serif'; ctx.fillText('Chocolate', 708, 92);
-    ctx.fillStyle = '#a3a6ad'; ctx.font = '400 19px "Inter", sans-serif'; ctx.fillText('Nutrition shown on screen', 708, 124);
-    const opt = (label, a, b, y, sel) => {
-      ctx.fillStyle = '#a3a6ad'; ctx.font = '500 17px "Inter", sans-serif'; ctx.fillText(label, 708, y);
-      [a, b].forEach((txt, j) => {
-        roundRect(ctx, 708 + j * 134, y + 14, 124, 48, 24);
-        ctx.fillStyle = j === sel ? '#c6ff3d' : 'rgba(255,255,255,.07)'; ctx.fill();
-        ctx.fillStyle = j === sel ? '#11140a' : '#f1efe9'; ctx.font = '600 19px "Inter", sans-serif';
-        ctx.textAlign = 'center'; ctx.fillText(txt, 708 + j * 134 + 62, y + 45); ctx.textAlign = 'left';
+    ctx.fillStyle = '#f1efe9'; ctx.font = '700 30px "Space Grotesk", sans-serif'; ctx.fillText(f.name, 708, 92);
+    ctx.fillStyle = '#a3a6ad'; ctx.font = '400 19px "Inter", sans-serif'; ctx.fillText('Customise your drink', 708, 124);
+    [['Temperature', 'Cold', 'Hot', sel.hot], ['Strength', 'Regular', 'Strong', sel.strong], ['Quantity', 'Regular', 'Large', sel.large]]
+      .forEach(([label, a, b, s], row) => {
+        ctx.fillStyle = '#a3a6ad'; ctx.font = '500 17px "Inter", sans-serif'; ctx.fillText(label, 708, 170 + row * 98);
+        [a, b].forEach((txt, j) => {
+          const [x, y, bw, bh] = HIT.opt(row, j);
+          roundRect(ctx, x, y, bw, bh, 24);
+          ctx.fillStyle = j === s ? '#c6ff3d' : 'rgba(255,255,255,.07)'; ctx.fill();
+          ctx.fillStyle = j === s ? '#11140a' : '#f1efe9'; ctx.font = '600 19px "Inter", sans-serif';
+          ctx.textAlign = 'center'; ctx.fillText(txt, x + bw / 2, y + 31); ctx.textAlign = 'left';
+        });
       });
-    };
-    opt('Temperature', 'Cold', 'Hot', 170, 0);
-    opt('Strength', 'Regular', 'Strong', 268, 0);
-    opt('Quantity', 'Regular', 'Large', 366, 1);
-    roundRect(ctx, 708, 462, 248, 56, 28); ctx.fillStyle = '#c6ff3d'; ctx.fill();
-    ctx.fillStyle = '#11140a'; ctx.font = '700 22px "Inter", sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('Scan to pay', 832, 498); ctx.textAlign = 'left';
+    button(ctx, HIT.pay, 'Scan to pay', true);
+  } else if (screenState === 'qr') {
+    // Paytm / UPI QR shown on the screen itself
+    ctx.fillStyle = '#ffffff'; roundRect(ctx, 60, 48, 440, 480, 28); ctx.fill();
+    ctx.fillStyle = '#0b2a5b'; ctx.font = '700 28px "Inter", sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Scan with Paytm', 280, 96);
+    ctx.fillStyle = '#54606e'; ctx.font = '500 20px "Inter", sans-serif';
+    ctx.fillText('or any UPI app', 280, 124);
+    drawQR(ctx, 130, 150, 300);
+    ctx.fillStyle = '#54606e'; ctx.font = '500 18px "Inter", sans-serif';
+    ctx.fillText('Demo QR · not a real payment code', 280, 496);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#c6ff3d'; ctx.font = '600 22px "Space Grotesk", sans-serif'; ctx.fillText('YOUR ORDER', 600, 96);
+    ctx.fillStyle = '#f1efe9'; ctx.font = '700 40px "Space Grotesk", sans-serif'; ctx.fillText(f.name, 600, 148);
+    ctx.fillStyle = '#a3a6ad'; ctx.font = '400 22px "Inter", sans-serif';
+    [sel.hot ? 'Hot' : 'Cold', sel.strong ? 'Strong' : 'Regular strength', sel.large ? 'Large' : 'Regular size']
+      .forEach((txt, i) => ctx.fillText('• ' + txt, 600, 200 + i * 36));
+    ctx.fillText('Scan the code to pay.', 600, 340);
+    button(ctx, HIT.confirm, 'Tap to simulate payment', true);
+    button(ctx, HIT.back, '← Change order', false);
   } else {
-    const paid = screenState === 'paid';
+    const paid = screenState === 'paid', ready = screenState === 'ready';
     ctx.textAlign = 'center';
     ctx.beginPath(); ctx.arc(w / 2, 220, 74, 0, Math.PI * 2);
-    ctx.fillStyle = paid ? 'rgba(198,255,61,.15)' : 'rgba(255,255,255,.06)'; ctx.fill();
+    ctx.fillStyle = paid || ready ? 'rgba(198,255,61,.15)' : 'rgba(255,255,255,.06)'; ctx.fill();
     ctx.strokeStyle = '#c6ff3d'; ctx.lineWidth = 8; ctx.beginPath();
-    if (paid || screenState === 'ready') { ctx.moveTo(w / 2 - 34, 222); ctx.lineTo(w / 2 - 8, 248); ctx.lineTo(w / 2 + 38, 196); }
+    if (paid || ready) { ctx.moveTo(w / 2 - 34, 222); ctx.lineTo(w / 2 - 8, 248); ctx.lineTo(w / 2 + 38, 196); }
     else ctx.arc(w / 2, 220, 50, -1.2, 2.4);
     ctx.stroke();
     ctx.fillStyle = '#f1efe9'; ctx.font = '700 46px "Space Grotesk", sans-serif';
-    ctx.fillText(paid ? 'Payment received' : screenState === 'ready' ? 'Your shake is ready' : 'Preparing your shake', w / 2, 360);
+    ctx.fillText(paid ? 'Payment received' : ready ? 'Your shake is ready' : 'Preparing your shake', w / 2, 360);
     ctx.fillStyle = '#a3a6ad'; ctx.font = '400 24px "Inter", sans-serif';
-    ctx.fillText(screenState === 'ready' ? 'Please collect from the dispense area' : 'Chocolate · Cold · Large', w / 2, 404);
+    ctx.fillText(ready ? 'Please collect from the dispense area' : summary(), w / 2, 404);
     ctx.textAlign = 'left';
   }
 });
 const bezel = boxFrom([-0.51, 2.68, FRONT], [0.51, 3.28, FRONT + 0.004], fadeable(new THREE.MeshStandardMaterial({ color: 0x050607, roughness: 0.3 }), 1, false));
 bezel.renderOrder = 1;
 front.add(bezel);
-decal(screenTex, 0.96, 0.54, 0, 2.98, FRONT + 0.006);
+const screenMesh = decal(screenTex, 0.96, 0.54, 0, 2.98, FRONT + 0.006);
 const screenGlowMat = fadeable(new THREE.MeshBasicMaterial({ color: ACCENT, toneMapped: false }), 0);
 const screenGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.68), screenGlowMat);
 screenGlow.position.set(0, 2.98, FRONT + 0.002);
@@ -230,31 +281,6 @@ const stepsTex = canvasTexture(1024, 160, (ctx, w, h) => {
 });
 decal(stepsTex, 0.96, 0.15, 0, 2.5);
 
-// QR "scan to pay" pad, right of the dispense area (decorative pattern, not a real code)
-const qrTex = canvasTexture(256, 360, (ctx, w, h) => {
-  ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = '#f4f4f0'; roundRect(ctx, 0, 0, w, h, 24); ctx.fill();
-  ctx.fillStyle = '#0b0d10'; ctx.font = '700 30px "Space Grotesk", sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('SCAN TO PAY', w / 2, 46);
-  const s = 10, ox = 28, oy = 70; let seed = 7;
-  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  for (let y = 0; y < 20; y++) for (let x = 0; x < 20; x++) if (rnd() > 0.52) ctx.fillRect(ox + x * s, oy + y * s, s, s);
-  for (const [fx, fy] of [[0, 0], [13, 0], [0, 13]]) {
-    ctx.fillStyle = '#f4f4f0'; ctx.fillRect(ox + fx * s - 2, oy + fy * s - 2, 7 * s + 4, 7 * s + 4);
-    ctx.fillStyle = '#0b0d10'; ctx.fillRect(ox + fx * s, oy + fy * s, 7 * s, 7 * s);
-    ctx.fillStyle = '#f4f4f0'; ctx.fillRect(ox + fx * s + s, oy + fy * s + s, 5 * s, 5 * s);
-    ctx.fillStyle = '#0b0d10'; ctx.fillRect(ox + fx * s + 2 * s, oy + fy * s + 2 * s, 3 * s, 3 * s);
-  }
-  ctx.font = '600 22px "Inter", sans-serif'; ctx.fillText('UPI · All QR apps', w / 2, 316);
-});
-decal(qrTex, 0.2, 0.28, 0.43, 1.88);
-const qrGlowMat = fadeable(new THREE.MeshBasicMaterial({ color: ACCENT, toneMapped: false }), 0);
-const qrGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.33), qrGlowMat);
-qrGlow.position.set(0.43, 1.88, FRONT + 0.002);
-qrGlow.renderOrder = 2;
-qrGlowMat.depthWrite = false;
-front.add(qrGlow);
-
 // BlendX logo, partner line and feature badges
 const logoTex = new THREE.TextureLoader().load('assets/blendx-logo-white.png');
 logoTex.colorSpace = THREE.SRGBColorSpace;
@@ -266,24 +292,15 @@ const partnerTex = canvasTexture(1024, 80, (ctx, w, h) => {
   ctx.fillText('Powered by EazyVend  ·  Authorized partner, South India', w / 2, 52);
 });
 decal(partnerTex, 0.9, 0.07, 0, 1.09);
-const badgesTex = canvasTexture(1024, 200, (ctx, w, h) => {
-  ctx.clearRect(0, 0, w, h);
-  [['AUTO CUP', 'DROP'], ['SELF', 'CLEANING'], ['CYCLONE', 'MIXING'], ['5°C – 90°C', 'HOT & COLD']].forEach(([a, b], i) => {
-    const x = 128 + i * 256;
-    ctx.strokeStyle = '#c6ff3d'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.arc(x, 56, 34, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = '#c6ff3d'; ctx.beginPath(); ctx.arc(x, 56, 10, 0, Math.PI * 2); ctx.fill();
-    ctx.font = '600 26px "Inter", sans-serif'; ctx.textAlign = 'center';
-    ctx.fillStyle = '#f1efe9'; ctx.fillText(a, x, 134);
-    ctx.fillStyle = '#a3a6ad'; ctx.fillText(b, x, 168);
-  });
-});
-decal(badgesTex, 1.0, 0.2, 0, 0.62);
 
 // ------------------------------------------------------------------ dispense area
 [
   boxFrom([BAY.x0, BAY.y0, BAY.z], [BAY.x1, BAY.y1, BAY.z + 0.01], mat.inner),
-  boxFrom([BAY.x0, BAY.y1 - 0.01, BAY.z], [BAY.x1, BAY.y1, FRONT - 0.02], mat.inner),
+  // ceiling with a slot where the cup drops through
+  boxFrom([BAY.x0, BAY.y1 - 0.01, BAY.z], [-0.09, BAY.y1, FRONT - 0.02], mat.inner),
+  boxFrom([0.09, BAY.y1 - 0.01, BAY.z], [BAY.x1, BAY.y1, FRONT - 0.02], mat.inner),
+  boxFrom([-0.09, BAY.y1 - 0.01, BAY.z], [0.09, BAY.y1, 0.49], mat.inner),
+  boxFrom([-0.09, BAY.y1 - 0.01, 0.67], [0.09, BAY.y1, FRONT - 0.02], mat.inner),
   boxFrom([BAY.x0, BAY.y0, BAY.z], [BAY.x0 + 0.01, BAY.y1, FRONT - 0.02], mat.inner),
   boxFrom([BAY.x1 - 0.01, BAY.y0, BAY.z], [BAY.x1, BAY.y1, FRONT - 0.02], mat.inner),
   boxFrom([BAY.x0, BAY.y0, BAY.z], [BAY.x1, BAY.y0 + 0.02, FRONT - 0.02], mat.steel),
@@ -336,7 +353,8 @@ function setFill(c, f) {
 }
 
 // cyclone mixing bowl, above the dispense area
-const BOWL = { x: 0, z: 0.5, y0: 2.24, y1: 2.46, r: 0.12 };
+const BOWL = { x: -0.22, z: 0.42, y0: 2.3, y1: 2.52, r: 0.12 };
+const NOZ = { x: -0.05, y: BAY.y1 - 0.02, z: 0.6 };
 const bowl = new THREE.Mesh(new THREE.LatheGeometry([
   new THREE.Vector2(0.025, BOWL.y0 - 0.06), new THREE.Vector2(0.03, BOWL.y0),
   new THREE.Vector2(BOWL.r * 0.75, BOWL.y0 + 0.1), new THREE.Vector2(BOWL.r, BOWL.y1),
@@ -346,15 +364,18 @@ const bowlRim = new THREE.Mesh(new THREE.TorusGeometry(BOWL.r, 0.008, 8, 40), ma
 bowlRim.rotation.x = Math.PI / 2;
 bowlRim.position.set(BOWL.x, BOWL.y1, BOWL.z);
 const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.016, 0.06, 16), mat.steel);
-nozzle.position.set(BOWL.x, BAY.y1 - 0.02, BOWL.z + 0.06);
+nozzle.position.set(NOZ.x, NOZ.y, NOZ.z);
 const whipper = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.14, 24), mat.darkSteel);
 whipper.rotation.x = Math.PI / 2;
 whipper.position.set(BOWL.x, BOWL.y0 + 0.02, BOWL.z - 0.17);
-machine.add(bowl, bowlRim, nozzle, whipper,
-  boxFrom([BOWL.x - 0.012, BAY.y1, BOWL.z - 0.01], [BOWL.x + 0.012, BOWL.y0 - 0.05, BOWL.z + 0.07], mat.steel));
+const spout = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(BOWL.x, BOWL.y0 - 0.06, BOWL.z), new THREE.Vector3(BOWL.x + 0.03, BAY.y1 + 0.08, BOWL.z + 0.08),
+  new THREE.Vector3(NOZ.x, BAY.y1 + 0.03, NOZ.z),
+]);
+machine.add(bowl, bowlRim, nozzle, whipper, new THREE.Mesh(new THREE.TubeGeometry(spout, 24, 0.014, 10), mat.steel));
 
 const swirlTex = canvasTexture(256, 256, (ctx, w, h) => {
-  ctx.fillStyle = hex(FLAVOURS[ACTIVE].shake); ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = hex(FLAVOURS[sel.flavour].shake); ctx.fillRect(0, 0, w, h);
   ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 6;
   for (let k = 0; k < 4; k++) {
     ctx.beginPath();
@@ -424,11 +445,11 @@ machine.add(bucket);
 
 const hotCurve = new THREE.CatmullRomCurve3([
   new THREE.Vector3(-0.33, 1.21, 0.1), new THREE.Vector3(-0.33, 1.6, 0.15),
-  new THREE.Vector3(-0.2, 2.3, 0.3), new THREE.Vector3(-0.07, BOWL.y1 + 0.03, BOWL.z - 0.03),
+  new THREE.Vector3(-0.38, 2.3, 0.3), new THREE.Vector3(BOWL.x - 0.07, BOWL.y1 + 0.03, BOWL.z - 0.03),
 ]);
 const coldCurve = new THREE.CatmullRomCurve3([
   new THREE.Vector3(0.0, 1.21, 0.1), new THREE.Vector3(0.1, 1.6, 0.2),
-  new THREE.Vector3(0.15, 2.3, 0.35), new THREE.Vector3(0.07, BOWL.y1 + 0.03, BOWL.z - 0.03),
+  new THREE.Vector3(0.0, 2.35, 0.3), new THREE.Vector3(BOWL.x + 0.07, BOWL.y1 + 0.03, BOWL.z - 0.03),
 ]);
 machine.add(new THREE.Mesh(new THREE.TubeGeometry(hotCurve, 40, 0.012, 8), new THREE.MeshStandardMaterial({ color: 0xc7502c, roughness: 0.4 })));
 machine.add(new THREE.Mesh(new THREE.TubeGeometry(coldCurve, 40, 0.012, 8), new THREE.MeshStandardMaterial({ color: 0x2c7fc7, roughness: 0.4 })));
@@ -437,8 +458,8 @@ const drainCurve = new THREE.CatmullRomCurve3([
 ]);
 machine.add(new THREE.Mesh(new THREE.TubeGeometry(drainCurve, 24, 0.01, 8), mat.tube));
 
-// cup tower (100–120 cups) with drop mechanism
-const TOWER = { x: 0.43, z: 0.38, y0: 2.2, y1: 3.3, r: 0.085 };
+// cup stack (100–120 cups) directly above the dispense area, with drop mechanism
+const TOWER = { x: 0, z: 0.58, y0: 2.24, y1: 2.66, r: 0.085 };
 const tower = new THREE.Mesh(new THREE.CylinderGeometry(TOWER.r, TOWER.r, TOWER.y1 - TOWER.y0, 32, 1, true), mat.plastic);
 tower.position.set(TOWER.x, (TOWER.y0 + TOWER.y1) / 2, TOWER.z);
 machine.add(tower);
@@ -446,23 +467,28 @@ const CUP_H = 0.24;
 const cupGeo = new THREE.LatheGeometry([
   new THREE.Vector2(0, 0), new THREE.Vector2(0.055, 0), new THREE.Vector2(0.075, CUP_H), new THREE.Vector2(0.079, CUP_H),
 ], 32);
-for (let i = 0; i < 12; i++) {
+for (let i = 0; i < 4; i++) {
   const c = new THREE.Mesh(cupGeo, mat.cupStack);
   c.position.set(TOWER.x, TOWER.y0 + 0.02 + i * 0.065, TOWER.z);
   machine.add(c);
 }
-machine.add(boxFrom([TOWER.x - 0.1, TOWER.y0 - 0.12, TOWER.z - 0.1], [TOWER.x + 0.1, TOWER.y0, TOWER.z + 0.1], mat.darkSteel));
+const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.1, 32, 1, true), mat.darkSteel);
+collar.position.set(TOWER.x, BAY.y1 + 0.06, TOWER.z);
+const collarRing = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.012, 8, 32), mat.accent);
+collarRing.rotation.x = Math.PI / 2;
+collarRing.position.set(TOWER.x, BAY.y1 + 0.11, TOWER.z);
+machine.add(collar, collarRing);
 
 // the demo cup
 const cup = new THREE.Group();
 const cupShell = new THREE.Mesh(cupGeo, mat.cup);
 cupShell.renderOrder = 3;
-const cupLiquidMat = new THREE.MeshStandardMaterial({ color: FLAVOURS[ACTIVE].shake, roughness: 0.3 });
+const cupLiquidMat = new THREE.MeshStandardMaterial({ color: FLAVOURS[sel.flavour].shake, roughness: 0.3 });
 const cupLiquid = new THREE.Mesh(new THREE.CylinderGeometry(0.073, 0.054, 1, 32), cupLiquidMat);
 cup.add(cupShell, cupLiquid);
 machine.add(cup);
 const pourStream = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.012, 1, 10), cupLiquidMat);
-pourStream.position.set(BOWL.x, 0, BOWL.z + 0.06);
+pourStream.position.set(NOZ.x, 0, NOZ.z);
 machine.add(pourStream);
 
 // particles: premix powder, water flow, hot rinse
@@ -478,7 +504,7 @@ function particles(color, emissive, size) {
   machine.add(m);
   return m;
 }
-const powderP = particles(FLAVOURS[ACTIVE].powder, null, 0.009);
+const powderP = particles(FLAVOURS[sel.flavour].powder, null, 0.009);
 const waterP = particles(0x9fdcff, COLD, 0.008);
 const rinseP = particles(0xffd2b8, HOT, 0.008);
 function flowAlong(mesh, curve, time, speed, jitter = 0.006) {
@@ -527,36 +553,38 @@ const clamp01 = (v) => Math.min(Math.max(v, 0), 1);
 const ramp = (t, a, b) => clamp01((t - a) / (b - a));
 const ease = (x) => x * x * (3 - 2 * x);
 const waterCol = new THREE.Color(0xbfe4ff);
-const shakeCol = new THREE.Color(FLAVOURS[ACTIVE].shake);
+const shakeCol = new THREE.Color(FLAVOURS[sel.flavour].shake);
 const CUP_FLOOR = BAY.y0 + 0.02;
-const CUP_START_Y = TOWER.y0 - 0.12 - CUP_H;
+const CUP_START_Y = BAY.y1 + 0.02;
 
 function setScreen(state) {
   if (state !== screenState) { screenState = state; screenTex.redraw(); }
 }
+function applyFlavour(i) {
+  sel.flavour = i;
+  shakeCol.set(FLAVOURS[i].shake);
+  cupLiquidMat.color.set(FLAVOURS[i].shake);
+  powderP.material.color.set(FLAVOURS[i].powder);
+  swirlTex.redraw();
+}
 
-function applyCycle(t, time) {
-  // 1 select · 2 scan to pay
-  screenGlowMat.userData.base = t < 2 ? 0.3 + 0.2 * Math.sin(time * 6) : 0;
-  qrGlowMat.userData.base = t >= 2 && t < 3.2 ? 0.35 + 0.25 * Math.sin(time * 8) : 0;
-  setScreen(t < 2.9 ? 'menu' : t < 3.8 ? 'paid' : t < 10 ? 'making' : 'ready');
+function applyCycle(t, time, driveScreen, glow) {
+  // 1 select · 2 scan to pay (QR on the screen)
+  screenGlowMat.userData.base = glow && t < 2 ? 0.3 + 0.2 * Math.sin(time * 6) : 0;
+  if (driveScreen) setScreen(t < 2 ? 'menu' : t < 2.9 ? 'qr' : t < 3.8 ? 'paid' : t < 10 ? 'making' : 'ready');
 
-  // 3 cup drops from the tower and is carried into the dispense area
-  const drop = ease(ramp(t, 3.5, 4.1));
-  const slide = ease(ramp(t, 4.1, 4.9));
-  cup.visible = t >= 3.5;
-  cup.position.set(
-    TOWER.x + (BOWL.x - TOWER.x) * slide,
-    CUP_START_Y + (CUP_FLOOR - CUP_START_Y) * drop,
-    TOWER.z + (BOWL.z + 0.06 - TOWER.z) * slide,
-  );
+  // 3 cup drops straight down from the stack above into the dispense area
+  const drop = ramp(t, 3.6, 4.3);
+  cup.visible = t >= 3.6;
+  cup.position.set(TOWER.x, CUP_START_Y + (CUP_FLOOR - CUP_START_Y) * drop * drop, TOWER.z);
+  cup.rotation.z = drop < 1 ? Math.sin(drop * Math.PI) * 0.06 : 0;
 
   // 4 premix dosing + water
-  canisters.forEach((c, i) => setFill(c, i === ACTIVE ? c.fill - 0.12 * ease(ramp(t, 5, 6.5)) : c.fill));
+  canisters.forEach((c, i) => setFill(c, i === sel.flavour ? c.fill - 0.12 * ease(ramp(t, 5, 6.5)) : c.fill));
   powderP.visible = t >= 5 && t < 6.6;
-  if (powderP.visible) flowAlong(powderP, feedCurves[ACTIVE], time, 1.1);
+  if (powderP.visible) flowAlong(powderP, feedCurves[sel.flavour], time, 1.1);
   waterP.visible = t >= 5.8 && t < 7.4;
-  if (waterP.visible) flowAlong(waterP, coldCurve, time, 0.9, 0.004);
+  if (waterP.visible) flowAlong(waterP, sel.hot ? hotCurve : coldCurve, time, 0.9, 0.004);
 
   const level = clamp01(0.25 * ramp(t, 5.2, 6.6) + 0.65 * ease(ramp(t, 5.9, 7.4)) - 0.9 * ease(ramp(t, 8.2, 9.9)));
   bowlLiquid.visible = level > 0.02;
@@ -581,7 +609,7 @@ function applyCycle(t, time) {
   // 6 glass door opens + hot-water self-clean
   const open = ease(ramp(t, 10, 10.6)) * (1 - ease(ramp(t, 12.4, 12.9)));
   doorGroup.position.y = open * (BAY.y1 - BAY.y0 - 0.03);
-  bayLight.intensity = t >= 4.9 ? 1.4 + open : 0.3;
+  bayLight.intensity = t >= 4.3 ? 1.4 + open : 0.3;
   rinseP.visible = t >= 10.4;
   rinseLight.intensity = rinseP.visible ? 0.9 + 0.4 * Math.sin(time * 12) : 0;
   if (rinseP.visible) {
@@ -602,12 +630,11 @@ function applyCycle(t, time) {
 // xray: 0 = closed cabinet, 1 = front panel faded to reveal the internals
 const VIEWS = {
   hero:    { pos: [3.4, 2.8, 8.2], look: [0, 1.85, 0], shift: 0.2, xray: 0 },
-  screen:  { pos: [1.2, 3.05, 3.8], look: [0, 2.75, 0.7], shift: 0.2, xray: 0 },
-  pay:     { pos: [1.4, 2.15, 3.1], look: [0.22, 1.95, 0.7], shift: 0.2, xray: 0 },
-  cup:     { pos: [1.7, 2.4, 3.4], look: [0.22, 2.05, 0.4], shift: 0.2, xray: 1 },
-  dose:    { pos: [1.0, 3.0, 3.8], look: [-0.1, 2.6, 0.2], shift: 0.2, xray: 1 },
-  mix:     { pos: [0.9, 2.35, 2.9], look: [0, 2.1, 0.45], shift: 0.2, xray: 1 },
-  collect: { pos: [1.0, 2.1, 3.0], look: [0, 1.95, 0.55], shift: 0.2, xray: 0.8 },
+  screen:  { pos: [0.9, 3.05, 3.4], look: [0, 2.9, 0.7], shift: 0.2, xray: 0 },
+  cup:     { pos: [1.3, 2.5, 3.3], look: [0, 2.15, 0.5], shift: 0.2, xray: 1 },
+  dose:    { pos: [1.0, 3.0, 3.8], look: [-0.15, 2.65, 0.2], shift: 0.2, xray: 1 },
+  mix:     { pos: [0.8, 2.4, 2.9], look: [-0.12, 2.2, 0.45], shift: 0.2, xray: 1 },
+  collect: { pos: [1.0, 2.1, 3.0], look: [0, 1.92, 0.55], shift: 0.2, xray: 0.8 },
   inside:  { pos: [-3.7, 2.6, 7.2], look: [0, 1.8, 0], shift: 0, xray: 1 },
   wide:    { pos: [-3.7, 2.6, 7.2], look: [0, 1.8, 0], shift: 0, xray: 0 },
   side:    { pos: [-3.4, 2.8, 6.6], look: [0, 1.85, 0], shift: -0.22, xray: 0 },
@@ -668,6 +695,7 @@ const io = new IntersectionObserver((entries) => {
     const el = e.target;
     currentView = el.dataset.view;
     activeStep = el.dataset.step ? Number(el.dataset.step) : null;
+    if (orderStart === null && mode === 'user') { mode = 'auto'; }
     document.querySelectorAll('.step').forEach((s) => s.classList.toggle('active', s === el));
     stepStart = clock.elapsedTime;
     if (currentView !== 'hero') setManualXray(false);
@@ -675,20 +703,62 @@ const io = new IntersectionObserver((entries) => {
 }, { rootMargin: '-45% 0px -45% 0px' });
 document.querySelectorAll('[data-view]').forEach((el) => io.observe(el));
 
-// ------------------------------------------------------------------ drag to rotate
-let yaw = 0, yawVel = 0, dragging = false, lastX = 0;
+// ------------------------------------------------------------------ touch the machine's screen to order
+// mode 'auto' plays the demo; 'user' waits for the visitor's taps; an order plays the drink they chose
+let mode = 'auto';
+let orderStart = null;
+const ORDER_FROM = 2.9; // cycle time when payment is confirmed
+const raycaster = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+
+function screenPoint(e) {
+  if (xray > 0.3) return null;
+  const r = canvas.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  const hit = raycaster.intersectObject(screenMesh, false)[0];
+  return hit?.uv ? [hit.uv.x * 1024, (1 - hit.uv.y) * 576] : null;
+}
+
+function tapScreen(x, y) {
+  if (orderStart !== null) return;
+  if (mode === 'auto') { mode = 'user'; setScreen('menu'); screenTex.redraw(); }
+  if (screenState === 'menu') {
+    FLAVOURS.forEach((_, i) => { if (inRect(x, y, HIT.tile(i))) applyFlavour(i); });
+    ['hot', 'strong', 'large'].forEach((k, row) => [0, 1].forEach((j) => { if (inRect(x, y, HIT.opt(row, j))) sel[k] = j; }));
+    if (inRect(x, y, HIT.pay)) screenState = 'qr';
+  } else if (screenState === 'qr') {
+    if (inRect(x, y, HIT.back)) screenState = 'menu';
+    else if (inRect(x, y, HIT.confirm)) { orderStart = clock.elapsedTime; screenState = 'paid'; }
+  } else {
+    screenState = 'menu';
+  }
+  screenTex.redraw();
+}
+
+// ------------------------------------------------------------------ drag to rotate (a short tap = touch the screen)
+let yaw = 0, yawVel = 0, dragging = false, lastX = 0, downX = 0, downY = 0;
 canvas.addEventListener('pointerdown', (e) => {
-  dragging = true; lastX = e.clientX; canvas.classList.add('dragging');
+  dragging = true; lastX = downX = e.clientX; downY = e.clientY; canvas.classList.add('dragging');
   canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener('pointermove', (e) => {
-  if (!dragging) return;
+  if (!dragging) {
+    canvas.style.cursor = screenPoint(e) ? 'pointer' : '';
+    return;
+  }
   const dx = e.clientX - lastX; lastX = e.clientX;
   yawVel = dx * 0.006;
   yaw += yawVel;
 });
 const endDrag = () => { dragging = false; canvas.classList.remove('dragging'); };
-canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointerup', (e) => {
+  endDrag();
+  if (Math.hypot(e.clientX - downX, e.clientY - downY) < 8) {
+    const p = screenPoint(e);
+    if (p) { yawVel = 0; tapScreen(...p); }
+  }
+});
 canvas.addEventListener('pointercancel', endDrag);
 
 // ------------------------------------------------------------------ resize + loop
@@ -706,16 +776,26 @@ function frame() {
   const dt = Math.min(clock.getDelta(), 0.05);
   const time = clock.elapsedTime;
 
-  let t;
-  if (activeStep && SEGMENTS[activeStep]) {
-    const [a, b] = SEGMENTS[activeStep];
-    t = Math.min(a + ((time - stepStart) % (b - a + 0.8)), b - 0.001);
+  let t, view = currentView;
+  if (orderStart !== null) {
+    // the visitor's own order: follow it step by step
+    t = ORDER_FROM + (time - orderStart);
+    if (t >= CYCLE) { orderStart = null; mode = 'user'; screenState = 'menu'; screenTex.redraw(); t = 0; }
+    else view = t < 3.6 ? 'screen' : t < 5 ? 'cup' : t < 7.5 ? 'dose' : t < 10 ? 'mix' : 'collect';
+    applyCycle(t, time, orderStart !== null, false);
+  } else if (mode === 'user') {
+    applyCycle(0, time, false, false);
   } else {
-    t = reduceMotion ? 9.95 : time % CYCLE;
+    if (activeStep && SEGMENTS[activeStep]) {
+      const [a, b] = SEGMENTS[activeStep];
+      t = Math.min(a + ((time - stepStart) % (b - a + 0.8)), b - 0.001);
+    } else {
+      t = reduceMotion ? 9.95 : time % CYCLE;
+    }
+    applyCycle(t, reduceMotion ? 0 : time, true, true);
   }
-  applyCycle(t, reduceMotion ? 0 : time);
 
-  const shift = targetFor(currentView);
+  const shift = targetFor(view);
   const k = 1 - Math.pow(0.04, dt);
   camPos.lerp(tmpPos, k);
   camLook.lerp(tmpLook, k);
@@ -725,14 +805,15 @@ function frame() {
   const w = window.innerWidth, h = window.innerHeight;
   camera.setViewOffset(w, h, -camShift * w, 0, w, h);
 
-  const xrayTarget = currentView === 'hero' && manualXray ? 1 : (VIEWS[currentView]?.xray ?? 0);
+  const xrayTarget = view === 'hero' && manualXray ? 1 : (VIEWS[view]?.xray ?? 0);
   xray += (xrayTarget - xray) * k;
   applyXray(xray);
 
   if (!dragging) {
     yaw += yawVel; yawVel *= 0.92;
-    const home = currentView === 'hero' && !reduceMotion ? Math.sin(time * 0.35) * 0.25 : 0;
-    yaw += (home - yaw) * (activeStep ? 0.06 : 0.015);
+    const idle = view === 'hero' && mode === 'auto' && orderStart === null && !reduceMotion;
+    const home = idle ? Math.sin(time * 0.35) * 0.25 : 0;
+    yaw += (home - yaw) * (activeStep || orderStart !== null ? 0.06 : 0.015);
   }
   machine.rotation.y = yaw;
   dust.rotation.y = time * 0.02;
@@ -749,3 +830,17 @@ requestAnimationFrame(frame);
 
 const yearEl = document.getElementById('year');
 if (yearEl) yearEl.textContent = new Date().getFullYear();
+
+// test hook, only with ?debug in the URL: maps a point on the screen canvas to page coordinates
+if (new URLSearchParams(location.search).has('debug')) {
+  window.__bx = {
+    screenToClient(px, py) {
+      const v = new THREE.Vector3((px / 1024 - 0.5) * 0.96, (0.5 - py / 576) * 0.54, 0);
+      screenMesh.localToWorld(v);
+      v.project(camera);
+      const r = canvas.getBoundingClientRect();
+      return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height];
+    },
+    state: () => ({ screenState, mode, ordering: orderStart !== null, sel: { ...sel } }),
+  };
+}

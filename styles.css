@@ -193,3 +193,14 @@ address { font-style: normal; color: var(--muted); margin-top: 10px; line-height
   html { scroll-behavior: auto; }
 }
 .warranty .note { margin-top: 18px; }
+
+.tap-hint { font-size: 14px; color: var(--accent); margin-top: -8px; }
+.try { margin-top: 10px !important; color: var(--accent); font-size: 14px; font-weight: 600; }
+.cert { margin: 22px 0 0; }
+.cert img { width: 100%; height: auto; border-radius: 12px; display: block; border: 1px solid var(--line); transition: transform .2s ease; }
+.cert a:hover img { transform: scale(1.01); }
+.cert figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; }
+.lightbox { position: fixed; inset: 0; z-index: 60; display: none; place-items: center; padding: 24px; background: rgba(5,6,8,.9); }
+.lightbox:target { display: grid; }
+.lightbox img { max-width: min(1100px, 100%); max-height: 88vh; width: auto; height: auto; border-radius: 10px; }
+.lightbox-close { position: absolute; top: 14px; right: 20px; color: var(--text); font-size: 38px; line-height: 1; text-decoration: none; }
