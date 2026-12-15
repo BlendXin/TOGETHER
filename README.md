@@ -3,7 +3,7 @@
 Interactive 3D website for **BlendX Automations**, Authorized Distributor and Sales & Service Partner for **EazyVend** in South India.
 
 The 3D EazyVend MAX machine is built in code with [three.js](https://threejs.org) (vendored in `vendor/`, no build step).
-Scrolling through **How it works** moves the camera, opens the machine (X-ray) and plays each step: select → pay → cup drop → dosing → cyclone mixing → collect & self-clean.
+Scrolling through **How it works** moves the camera, opens the machine (X-ray) and plays each step. Visitors can also order a drink on the 3D touchscreen, open the machine and tap any part to see it working, rotate by dragging, and zoom with +/−, pinch or Ctrl+scroll.
 
 ## Run locally
 

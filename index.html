@@ -26,7 +26,7 @@
       <p class="eyebrow">Inside the machine</p>
       <h3 id="ex-title">Explore inside</h3>
       <p id="ex-text">Tap a highlighted part, or the part itself, to see how it works.</p>
-      <p class="ex-hint" id="ex-hint" hidden>Tap anywhere outside the parts to see the whole machine again.</p>
+      <p class="ex-hint" id="ex-hint" hidden>Tap outside the parts, or the “Whole machine” ⤢ button, to see the whole machine again.</p>
       <button type="button" class="btn btn-ghost btn-small" id="ex-close">Close the machine</button>
     </div>
   </div>
@@ -52,17 +52,18 @@
         <h1>Fresh protein shakes, <span class="accent">served by a machine.</span></h1>
         <p class="lead">The EazyVend MAX mixes hot or cold protein shakes on demand, drops its own cup and cleans itself after every drink, 24×7, with no staff. BlendX Automations supplies, installs and services it across South India.</p>
         <div class="cta-row">
-          <a href="#how" class="btn">See how it works</a>
+          <button type="button" class="btn" id="order-btn">Order a drink</button>
           <button type="button" class="btn btn-ghost" id="xray-toggle" aria-pressed="false">See inside the machine</button>
+          <a href="#how" class="btn btn-ghost">How it works ↓</a>
         </div>
-        <p class="tap-hint">Tip: tap the screen on the 3D machine to order a drink, or open it and tap any part to see it working.</p>
+        <p class="tap-hint">Drag the machine to turn it, zoom with + / −, tap its screen to order, or open it and tap any part.</p>
         <ul class="stats">
           <li><strong>&lt;15 s</strong><span>per drink</span></li>
           <li><strong>6</strong><span>hot &amp; cold flavours</span></li>
           <li><strong>24×7</strong><span>unmanned sales</span></li>
         </ul>
       </div>
-      <p class="drag-hint">Drag to rotate the machine ↻</p>
+
     </section>
 
     <!-- ================= HOW IT WORKS (scroll-driven 3D) ================= -->
@@ -229,12 +230,6 @@
           <li>Warranty claims, genuine parts and on-site service</li>
           <li>Coverage: Tamil Nadu, Kerala, Karnataka, Andhra Pradesh, Telangana &amp; Puducherry</li>
         </ul>
-        <figure class="cert">
-          <a href="#certificate" class="cert-open" aria-label="View the authorized distributor certificate full size">
-            <img src="assets/authorized-distributor-certificate.jpg" alt="Certificate of Authorized Distributor: BlendX Automations is the Authorized Distributor and Sales &amp; Service Partner for EazyVend in South India" loading="lazy" />
-          </a>
-          <figcaption>Certificate of Authorized Distributor, EazyVend. Tap to enlarge.</figcaption>
-        </figure>
       </div>
     </section>
 
@@ -270,9 +265,11 @@
     </section>
   </main>
 
-  <div class="lightbox" id="certificate" role="dialog" aria-label="Authorized distributor certificate">
-    <a href="#about" class="lightbox-close" aria-label="Close">×</a>
-    <img src="assets/authorized-distributor-certificate.jpg" alt="Certificate of Authorized Distributor: BlendX Automations, EazyVend, South India" />
+  <!-- camera controls for the 3D machine -->
+  <div class="view-controls" role="group" aria-label="3D view controls">
+    <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+    <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+    <button type="button" id="zoom-fit" aria-label="Show the whole machine">Whole machine</button>
   </div>
 
   <footer>

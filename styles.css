@@ -116,10 +116,6 @@ p { color: var(--muted); margin: 0 0 14px; }
 .stats { list-style: none; padding: 0; margin: 30px 0 0; display: flex; gap: 34px; }
 .stats strong { display: block; font-family: var(--font-head); font-size: 28px; color: var(--text); }
 .stats span { font-size: 13px; color: var(--muted); }
-.drag-hint {
-  position: absolute; bottom: 28px; right: clamp(16px, 5vw, 72px);
-  font-size: 13px; color: var(--muted); margin: 0;
-}
 
 /* how it works */
 .how { padding-top: 12vh; padding-bottom: 20vh; }
@@ -186,8 +182,7 @@ address { font-style: normal; color: var(--muted); margin-top: 10px; line-height
     .hero-copy { background: var(--panel); border: 1px solid var(--line); padding: 22px; backdrop-filter: blur(14px); }
   .specs, .about { justify-content: stretch; }
   .panel { max-width: none; }
-  .drag-hint { display: none; }
-}
+  }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
@@ -196,14 +191,6 @@ address { font-style: normal; color: var(--muted); margin-top: 10px; line-height
 
 .tap-hint { font-size: 14px; color: var(--accent); margin-top: -8px; }
 .try { margin-top: 10px !important; color: var(--accent); font-size: 14px; font-weight: 600; }
-.cert { margin: 22px 0 0; }
-.cert img { width: 100%; height: auto; border-radius: 12px; display: block; border: 1px solid var(--line); transition: transform .2s ease; }
-.cert a:hover img { transform: scale(1.01); }
-.cert figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; }
-.lightbox { position: fixed; inset: 0; z-index: 60; display: none; place-items: center; padding: 24px; background: rgba(5,6,8,.9); }
-.lightbox:target { display: grid; }
-.lightbox img { max-width: min(1100px, 100%); max-height: 88vh; width: auto; height: auto; border-radius: 10px; }
-.lightbox-close { position: absolute; top: 14px; right: 20px; color: var(--text); font-size: 38px; line-height: 1; text-decoration: none; }
 
 /* "See inside" explorer */
 .explore { position: fixed; inset: 0; z-index: 12; pointer-events: none; }
@@ -240,3 +227,23 @@ body.exploring .hero-copy { opacity: 0; pointer-events: none; }
 .explore-card [hidden] { display: none !important; }
 .hotspot.left { flex-direction: row-reverse; transform-origin: right center; }
 .hotspot.left { margin: -11px 0 0 0; }
+
+/* 3D view controls */
+.view-controls {
+  position: fixed; right: clamp(12px, 3vw, 32px); bottom: clamp(12px, 3vh, 28px); z-index: 13;
+  display: flex; gap: 6px; padding: 6px; border-radius: 999px;
+  background: rgba(16,19,24,.82); border: 1px solid var(--line); backdrop-filter: blur(10px);
+}
+.view-controls button {
+  min-width: 44px; height: 44px; padding: 0 14px; border-radius: 999px; border: 0; cursor: pointer;
+  background: rgba(255,255,255,.06); color: var(--text); font: 600 18px/1 var(--font-body);
+}
+.view-controls button#zoom-fit { font-size: 13px; }
+.view-controls button:hover, .view-controls button:focus-visible { background: var(--accent); color: var(--accent-ink); outline: none; }
+body.exploring .explore-card { bottom: clamp(16px, 6vh, 64px); }
+@media (max-width: 900px) {
+  .view-controls { top: 76px; bottom: auto; right: 8px; flex-direction: column; padding: 4px; }
+  .view-controls button { min-width: 40px; height: 40px; padding: 0; }
+  .view-controls button#zoom-fit { font-size: 0; }
+  .view-controls button#zoom-fit::after { content: "⤢"; font-size: 18px; }
+}

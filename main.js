@@ -109,7 +109,7 @@ function tagged(key, ...objs) {
 
 
 const W = 0.62, FRONT = 0.72, BACK = -0.72, TOP = 3.6, BASE = 0.14, SKIN = 0.025;
-const BAY = { x0: 0.02, x1: 0.48, y0: 1.62, y1: 2.12, z: 0.42 };
+const BAY = { x0: -0.24, x1: 0.24, y0: 1.62, y1: 2.12, z: 0.42 };
 
 // hollow cabinet so the internals can be revealed
 machine.add(boxFrom([-W, BASE, BACK], [W, TOP, BACK + SKIN], mat.body));
@@ -343,12 +343,12 @@ const canMatW = new THREE.MeshStandardMaterial({
 
 // mounting panel and canister shelf
 const SHELF_Y = 2.86;
-machine.add(boxFrom([-W + SKIN, 1.45, -0.05], [0.16, SHELF_Y, -0.03], mat.inner));
-machine.add(boxFrom([-W + SKIN, SHELF_Y - 0.05, -0.62], [0.16, SHELF_Y, 0.02], mat.body));
+machine.add(boxFrom([-W + SKIN, 1.45, -0.05], [W - SKIN, SHELF_Y, -0.03], mat.inner));
+machine.add(boxFrom([-W + SKIN, SHELF_Y - 0.05, -0.62], [W - SKIN, SHELF_Y, 0.02], mat.body));
 
 // two rocker switches at the bottom left of the panel: machine power and the Android screen
 const SW = { y: 1.62, z: -0.03 };
-const switches = [['POWER', -0.5], ['SCREEN', -0.39]].map(([name, x]) => {
+const switches = [['POWER', -0.55], ['SCREEN', -0.45]].map(([name, x]) => {
   const plate = boxFrom([x - 0.04, SW.y - 0.07, SW.z], [x + 0.04, SW.y + 0.05, SW.z + 0.012], mat.rubber);
   const rockerMat = new THREE.MeshStandardMaterial({ color: 0xc22a2a, emissive: 0xff3b2f, emissiveIntensity: 0, roughness: 0.4 });
   const rocker = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.05, 0.018), rockerMat);
@@ -376,7 +376,7 @@ setSwitches([1, 1]);
 
 // six tall, flat premix canisters on the shelf
 const CAN = { y0: SHELF_Y, y1: 3.48, z: -0.3, w: 0.085, d: 0.36 };
-const canX = (i) => -0.53 + i * 0.118;
+const canX = (i) => -0.5 + i * 0.2;
 const FUN = { z: 0.06, top: 2.78, mid: 2.71, bot: 2.64, r: 0.05 }; // mixing cup under each canister
 const canisters = FLAVOURS.map((f, i) => {
   const x = canX(i);
@@ -457,13 +457,13 @@ const powderCurves = FLAVOURS.map((_, i) => new THREE.LineCurve3(
 ));
 
 // clear drink tubes: each mixing cup → one connector block → nozzle above the cup
-const MAN = new THREE.Vector3(-0.2, 2.02, FUN.z);
+const MAN = new THREE.Vector3(0, 2.02, FUN.z);
 machine.add(boxFrom([MAN.x - 0.045, MAN.y - 0.04, FUN.z - 0.04], [MAN.x + 0.045, MAN.y + 0.03, FUN.z + 0.03], mat.rubber));
 const NOZ = { x: CX - 0.04, y: BAY.y1 - 0.02, z: 0.56 };
 const tubeMat = new THREE.MeshStandardMaterial({ color: 0xf2f6f8, roughness: 0.2, transparent: true, opacity: 0.5 });
 const toNozzle = [
-  new THREE.Vector3(MAN.x, MAN.y - 0.05, FUN.z + 0.02), new THREE.Vector3(MAN.x + 0.1, 1.98, 0.16),
-  new THREE.Vector3(BAY.x0 - 0.05, 2.18, 0.4), new THREE.Vector3(CX - 0.15, 2.18, NOZ.z), new THREE.Vector3(NOZ.x, BAY.y1 + 0.02, NOZ.z),
+  new THREE.Vector3(MAN.x, MAN.y - 0.05, FUN.z + 0.02), new THREE.Vector3(MAN.x + 0.12, 2.0, 0.18),
+  new THREE.Vector3(CX + 0.2, 2.2, 0.4), new THREE.Vector3(CX + 0.1, 2.18, NOZ.z), new THREE.Vector3(NOZ.x, BAY.y1 + 0.02, NOZ.z),
 ];
 machine.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(toNozzle), 48, 0.012, 8), tubeMat));
 const drinkCurves = FLAVOURS.map((_, i) => {
@@ -537,7 +537,7 @@ machine.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
   new THREE.Vector3(WATER_CANS[0], BASE + 0.62, 0.2), new THREE.Vector3(-0.36, BASE + 0.72, 0.26), new THREE.Vector3(-0.3, BASE + 0.74, 0.28),
 ]), 16, 0.012, 8), pipeMat));
 const RAIL_Y = FUN.top + 0.05, RAIL_Z = 0.12;
-machine.add(boxFrom([-0.575, RAIL_Y - 0.008, RAIL_Z - 0.008], [canX(5) + 0.06, RAIL_Y + 0.008, RAIL_Z + 0.008], mat.steel));
+machine.add(boxFrom([-0.575, RAIL_Y - 0.008, RAIL_Z - 0.008], [canX(5) + 0.05, RAIL_Y + 0.008, RAIL_Z + 0.008], mat.steel));
 // water enters each mixing cup at an angle (tangentially) — that is what spins the cyclone
 const inletAt = (x) => new THREE.Vector3(x + FUN.r * 0.75, FUN.top - 0.012, FUN.z + FUN.r * 0.5);
 FLAVOURS.forEach((_, i) => {
@@ -555,14 +555,14 @@ const drainCurve = new THREE.CatmullRomCurve3([
 machine.add(new THREE.Mesh(new THREE.TubeGeometry(drainCurve, 24, 0.01, 8), mat.tube));
 
 // tall clear cup tube on the round cup dispenser, directly above the dispense area
-const TOWER = { x: CX, z: 0.56, y0: BAY.y1 + 0.12, y1: 3.36, r: 0.085 };
+const TOWER = { x: CX, z: 0.56, y0: BAY.y1 + 0.12, y1: 2.66, r: 0.085 };
 const tower = new THREE.Mesh(new THREE.CylinderGeometry(TOWER.r, TOWER.r, TOWER.y1 - TOWER.y0, 32, 1, true), mat.plastic);
 tower.position.set(TOWER.x, (TOWER.y0 + TOWER.y1) / 2, TOWER.z);
 const CUP_H = 0.24;
 const cupGeo = new THREE.LatheGeometry([
   new THREE.Vector2(0, 0), new THREE.Vector2(0.055, 0), new THREE.Vector2(0.075, CUP_H), new THREE.Vector2(0.079, CUP_H),
 ], 32);
-for (let i = 0; i < 14; i++) {
+for (let i = 0; i < 4; i++) {
   const c = new THREE.Mesh(cupGeo, mat.cupStack);
   c.position.set(TOWER.x, TOWER.y0 + 0.01 + i * 0.05, TOWER.z);
   machine.add(c);
@@ -578,8 +578,8 @@ const collarRing = new THREE.Mesh(new THREE.TorusGeometry(0.141, 0.008, 8, 36), 
 collarRing.rotation.x = Math.PI / 2;
 collarRing.position.set(TOWER.x, BAY.y1 + 0.12, TOWER.z);
 // steel guide rods beside the tube
-const rodA = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.9, 8), mat.steel);
-rodA.position.set(TOWER.x + 0.17, BAY.y1 + 0.45, TOWER.z - 0.1);
+const rodA = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.5, 8), mat.steel);
+rodA.position.set(TOWER.x + 0.17, BAY.y1 + 0.27, TOWER.z - 0.12);
 tagged('cupdrop', tower, dispenser, dispenserTop, collar, collarRing, rodA);
 
 // the demo cup
@@ -766,15 +766,15 @@ function applyCycle(t, time, driveScreen, glow) {
 const VIEWS = {
   hero:    { pos: [3.4, 2.8, 8.2], look: [0, 1.85, 0], shift: 0.2, xray: 0 },
   screen:  { pos: [0.9, 3.05, 3.4], look: [0, 2.9, 0.7], shift: 0.2, xray: 0 },
-  cup:     { pos: [1.5, 2.7, 3.4], look: [0.25, 2.35, 0.5], shift: 0.2, xray: 1 },
-  dose:    { pos: [0.7, 3.25, 2.5], look: [-0.23, 2.85, -0.05], shift: 0.2, xray: 1 },
+  cup:     { pos: [1.3, 2.7, 3.4], look: [0, 2.35, 0.5], shift: 0.2, xray: 1 },
+  dose:    { pos: [0.9, 3.3, 3.0], look: [0, 2.85, -0.05], shift: 0.2, xray: 1 },
   mix:     () => ({ pos: [BOWL.x + 0.35, 3.0, 1.05], look: [BOWL.x, 2.68, 0.05], shift: 0.2, xray: 1 }),
-  collect: { pos: [1.2, 2.1, 3.0], look: [0.25, 1.92, 0.55], shift: 0.2, xray: 0.8 },
+  collect: { pos: [1.0, 2.1, 3.0], look: [0, 1.92, 0.55], shift: 0.2, xray: 0.8 },
   inside:  { pos: [-3.7, 2.6, 7.2], look: [0, 1.8, 0], shift: 0, xray: 1 },
   water:   { pos: [0.9, 1.15, 3.0], look: [-0.25, 0.5, 0.2], shift: 0.2, xray: 1 },
   waste:   { pos: [1.4, 1.0, 2.7], look: [0.28, 0.5, 0.2], shift: 0.2, xray: 1 },
-  nozzle:  { pos: [0.9, 2.35, 1.9], look: [0.2, 2.02, 0.5], shift: 0.2, xray: 1 },
-  switches: { pos: [-0.1, 1.85, 1.3], look: [-0.45, 1.6, -0.02], shift: 0.2, xray: 1 },
+  nozzle:  { pos: [0.7, 2.35, 1.9], look: [-0.04, 2.02, 0.5], shift: 0.2, xray: 1 },
+  switches: { pos: [-0.15, 1.85, 1.3], look: [-0.5, 1.6, -0.02], shift: 0.2, xray: 1 },
   wide:    { pos: [-3.7, 2.6, 7.2], look: [0, 1.8, 0], shift: 0, xray: 0 },
   side:    { pos: [-3.4, 2.8, 6.6], look: [0, 1.85, 0], shift: -0.22, xray: 0 },
 };
@@ -790,18 +790,46 @@ const tmpLook = new THREE.Vector3();
 const isMobile = () => window.innerWidth < 900;
 
 const viewOf = (name) => { const v = VIEWS[name] ?? VIEWS.hero; return typeof v === 'function' ? v() : v; };
+// visitor camera controls: zoom (+/−, pinch, ctrl+wheel) and tilt (drag up/down)
+let userZoom = 1, userLift = 0;
+const WIDE = new Set(['hero', 'wide', 'inside', 'side']);
+const TAN = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+const dir = new THREE.Vector3();
 function targetFor(name) {
   const v = viewOf(name);
   tmpPos.set(...v.pos);
   tmpLook.set(...v.look);
-  let shift = v.shift;
-  if (isMobile()) {
-    tmpPos.sub(tmpLook).multiplyScalar(1.45).add(tmpLook);
-    tmpLook.y -= name === 'hero' ? 1.1 : 0.35;
-    shift = 0;
+  const mobile = isMobile();
+  let shift = mobile ? 0 : v.shift;
+  dir.copy(tmpPos).sub(tmpLook);
+  let dist = dir.length();
+  dir.normalize();
+  if (WIDE.has(name)) {
+    // always fit the whole machine (about 3.6 tall, 1.3 wide) in the space it has on screen
+    // free band on screen: below the menu bar, above the controls (phones: above the hero text)
+    const h = window.innerHeight;
+    const top = 78 / h;
+    const bottom = mobile && name === 'hero' ? 0.62 : 1 - 92 / h;
+    const availH = bottom - top;
+    const centre = (top + bottom) / 2;
+    const aspect = window.innerWidth / h;
+    const availW = shift !== 0 ? 0.55 : 0.86;
+    dist = Math.max(2.0 / (TAN * availH), 0.95 / (TAN * aspect * availW)) * 1.08;
+    tmpLook.y = 1.8 - (0.5 - centre) * 2 * dist * TAN; // centre the machine in that band
+  } else if (mobile) {
+    dist *= 1.45;
+    tmpLook.y -= 0.35;
   }
+  dist *= userZoom;
+  tmpPos.copy(tmpLook).addScaledVector(dir, dist);
+  tmpPos.y += userLift;
   return shift;
 }
+function resetCamera() { userZoom = 1; userLift = 0; }
+function zoomBy(f) { userZoom = THREE.MathUtils.clamp(userZoom * f, 0.35, 1.8); }
+document.getElementById('zoom-in')?.addEventListener('click', () => zoomBy(1 / 1.25));
+document.getElementById('zoom-out')?.addEventListener('click', () => zoomBy(1.25));
+document.getElementById('zoom-fit')?.addEventListener('click', () => { resetCamera(); yaw = 0; yawVel = 0; if (focus) setFocus(null); });
 
 function applyXray(x) {
   const panel = 1 - 0.92 * x;
@@ -829,7 +857,13 @@ function setManualXray(on) {
   xrayBtn.setAttribute('aria-pressed', String(on));
   xrayBtn.textContent = on ? 'Close the machine' : 'See inside the machine';
 }
-xrayBtn?.addEventListener('click', () => setManualXray(!manualXray));
+xrayBtn?.addEventListener('click', () => { orderView = false; if (mode === 'user' && orderStart === null) mode = 'auto'; resetCamera(); setManualXray(!manualXray); });
+document.getElementById('order-btn')?.addEventListener('click', () => {
+  setManualXray(false);
+  resetCamera();
+  if (orderStart === null) { mode = 'user'; screenState = 'menu'; screenTex.redraw(); }
+  orderView = true;
+});
 
 const io = new IntersectionObserver((entries) => {
   for (const e of entries) {
@@ -842,6 +876,8 @@ const io = new IntersectionObserver((entries) => {
     document.querySelectorAll('.step').forEach((s) => s.classList.toggle('active', s === el));
     stepStart = clock.elapsedTime;
     if (currentView !== 'hero') setManualXray(false);
+    resetCamera();
+    orderView = false;
   }
 }, { rootMargin: '-45% 0px -45% 0px' });
 document.querySelectorAll('[data-view]').forEach((el) => io.observe(el));
@@ -849,6 +885,7 @@ document.querySelectorAll('[data-view]').forEach((el) => io.observe(el));
 // ------------------------------------------------------------------ touch the machine's screen to order
 // mode 'auto' plays the demo; 'user' waits for the visitor's taps; an order plays the drink they chose
 let mode = 'auto';
+let orderView = false; // hero "Order a drink": camera on the touchscreen
 let orderStart = null;
 const ORDER_FROM = 2.9; // cycle time when payment is confirmed
 const raycaster = new THREE.Raycaster();
@@ -881,17 +918,17 @@ function tapScreen(x, y) {
 
 // ------------------------------------------------------------------ explore inside: click a part to see it working
 const FOCUS = {
-  canisters: { view: 'dose', seg: [5, 6.8], at: () => [-0.23, 3.25, -0.1], title: 'Premix canisters',
+  canisters: { view: 'dose', seg: [5, 6.8], at: () => [-0.3, 3.25, -0.1], title: 'Premix canisters',
     text: 'Six tall canisters on the top shelf hold the premix powder (1–1.5 kg each). For every drink, the right canister releases an exact dose through its spout into the mixing cup below.' },
   mix: { view: 'mix', seg: [5.6, 9.6], at: () => [BOWL.x, FUN.top + 0.01, FUN.z + FUN.r], title: 'Cyclone mixing cup', left: true,
     text: 'Each canister has its own grey mixing cup. The powder drops in, hot or cold water enters at an angle and spins into a cyclone vortex, and the mixed drink flows down the clear tube to the nozzle.' },
-  cupdrop: { view: 'cup', seg: [3.4, 4.9], at: () => [TOWER.x, 2.9, TOWER.z + TOWER.r], title: 'Automatic cup drop',
+  cupdrop: { view: 'cup', seg: [3.4, 4.9], at: () => [TOWER.x, 2.5, TOWER.z + TOWER.r], title: 'Automatic cup drop',
     text: 'A tall clear tube holds the cups (100–120) directly above the dispense area. The round cup dispenser at its base releases one cup at a time, which drops straight down onto the tray.' },
   nozzle: { view: 'nozzle', seg: [7.8, 9.95], at: () => [NOZ.x, NOZ.y + 0.06, NOZ.z + 0.1], title: 'Nozzle',
     text: 'Separate from the mixing cups: the mixed drink travels from the cyclone mixer through the clear tubes and connector to the nozzle, which pours it straight into the cup below.' },
-  switches: { view: 'switches', seg: [0, 0.1], at: () => [-0.445, SW.y + 0.07, SW.z + 0.03], title: 'Power & screen switches', short: 'Switches', left: true,
+  switches: { view: 'switches', seg: [0, 0.1], at: () => [-0.5, SW.y + 0.07, SW.z + 0.03], title: 'Power & screen switches', short: 'Switches', left: true,
     text: 'Two switches at the bottom left inside the machine: one powers the whole machine, the other turns the Android touchscreen on and off. Service staff use them during refills and maintenance.' },
-  dispense: { view: 'collect', seg: [9.9, 12.5], at: () => [CX, 1.78, 0.68], title: 'Dispense area',
+  dispense: { view: 'collect', seg: [3.5, 12.5], at: () => [CX, 1.78, 0.68], title: 'Dispense area',
     text: 'The drink arrives through the clear tubes and pours from the nozzle into the cup. When it is ready, the lit glass door opens automatically for the customer to collect.' },
   water: { view: 'water', seg: [5.6, 7.4], at: () => [-0.27, 0.66, 0.34], title: 'Water cans · 2 × 25 L', left: true,
     text: 'Two 25-litre water cans (about 50 litres) at the bottom supply the machine, so no water line is needed. The water is pumped up to the mixing cups and chilled or heated for each drink.' },
@@ -921,6 +958,7 @@ if (hotspotsEl) {
 }
 function setFocus(key) {
   focus = key;
+  userZoom = 1; userLift = 0;
   if (typeof setSwitches === 'function') setSwitches([1, 1]);
   focusStart = clock.elapsedTime;
   for (const [k, b] of Object.entries(hotspotBtns)) b.classList.toggle('on', k === key);
@@ -967,34 +1005,67 @@ function pickPart(e) {
 }
 
 // ------------------------------------------------------------------ drag to rotate (a short tap = touch the screen)
-let yaw = 0, yawVel = 0, dragging = false, lastX = 0, downX = 0, downY = 0;
+let yaw = 0, yawVel = 0, dragging = false, lastX = 0, lastY = 0, downX = 0, downY = 0;
+const pointers = new Map();
+let pinchDist = 0;
 canvas.addEventListener('pointerdown', (e) => {
-  dragging = true; lastX = downX = e.clientX; downY = e.clientY; canvas.classList.add('dragging');
+  pointers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    pinchDist = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    dragging = false;
+    return;
+  }
+  dragging = true; lastX = downX = e.clientX; lastY = downY = e.clientY; canvas.classList.add('dragging');
   canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener('pointermove', (e) => {
+  if (pointers.has(e.pointerId)) pointers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (pinchDist > 0 && d > 0) zoomBy(pinchDist / d);
+    pinchDist = d;
+    return;
+  }
   if (!dragging) {
     canvas.style.cursor = screenPoint(e) || (exploring() && pickPart(e)) ? 'pointer' : '';
     return;
   }
-  const dx = e.clientX - lastX; lastX = e.clientX;
+  const dx = e.clientX - lastX, dy = e.clientY - lastY;
+  lastX = e.clientX; lastY = e.clientY;
   yawVel = dx * 0.006;
   yaw += yawVel;
+  // mouse: drag up/down tilts the view (on touch, vertical swipes still scroll the page)
+  if (e.pointerType === 'mouse') userLift = THREE.MathUtils.clamp(userLift + dy * 0.012, -2.5, 4);
 });
-const endDrag = () => { dragging = false; canvas.classList.remove('dragging'); };
+const endDrag = (e) => {
+  pointers.delete(e.pointerId);
+  if (pointers.size < 2) pinchDist = 0;
+  dragging = false; canvas.classList.remove('dragging');
+};
 canvas.addEventListener('pointerup', (e) => {
-  endDrag();
-  if (Math.hypot(e.clientX - downX, e.clientY - downY) < 8) {
-    const p = screenPoint(e);
-    if (p) { yawVel = 0; tapScreen(...p); return; }
-    if (exploring()) {
-      const key = pickPart(e);
-      if (key) { yawVel = 0; setFocus(key === focus ? null : key); }
-      else if (focus) setFocus(null); // tapped outside the parts: back to the whole machine
-    }
+  const wasPinch = pointers.size > 1;
+  endDrag(e);
+  if (wasPinch || Math.hypot(e.clientX - downX, e.clientY - downY) >= 8) return;
+  const p = screenPoint(e);
+  if (p) { yawVel = 0; tapScreen(...p); return; }
+  if (exploring()) {
+    const key = pickPart(e);
+    if (key) { yawVel = 0; setFocus(key === focus ? null : key); return; }
   }
+  // tapped outside: back to the wide view of the whole machine
+  if (focus) setFocus(null);
+  if (orderView && orderStart === null) { orderView = false; mode = 'auto'; }
+  resetCamera();
 });
 canvas.addEventListener('pointercancel', endDrag);
+// ctrl + wheel (and trackpad pinch) zooms; a plain wheel still scrolls the page
+canvas.addEventListener('wheel', (e) => {
+  if (!e.ctrlKey) return;
+  e.preventDefault();
+  zoomBy(Math.exp(e.deltaY * 0.01));
+}, { passive: false });
 
 // ------------------------------------------------------------------ resize + loop
 function resize() {
@@ -1030,6 +1101,7 @@ function frame() {
     view = FOCUS[focus].view;
     applyCycle(t, time, false, false);
   } else if (mode === 'user') {
+    if (orderView && currentView === 'hero') view = 'screen';
     applyCycle(0, time, false, false);
   } else {
     if (activeStep && SEGMENTS[activeStep]) {
