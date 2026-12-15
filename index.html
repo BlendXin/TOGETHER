@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BlendX Automations — Protein Shake Vending Machines, South India</title>
+  <meta name="description" content="BlendX Automations is the authorized distributor and sales &amp; service partner for EazyVend in South India. Explore the EazyVend MAX protein shake vending machine in 3D." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.min.js" } }
+  </script>
+</head>
+<body>
+  <!-- The 3D machine is drawn on this canvas, fixed behind the page -->
+  <canvas id="scene" aria-label="Interactive 3D model of the EazyVend MAX vending machine" role="img"></canvas>
+  <div class="loader" id="loader"><span></span>Loading 3D machine…</div>
+
+  <header class="nav">
+    <a href="#top" class="logo"><img src="assets/blendx-logo-white.png" alt="BlendX Automations" class="logo-img" /></a>
+    <nav>
+      <a href="#how">How it works</a>
+      <a href="#features">Features</a>
+      <a href="#specs">Specs</a>
+      <a href="#warranty">Warranty</a>
+      <a href="#about">About</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a href="#contact" class="btn btn-small">Get a quote</a>
+  </header>
+
+  <main>
+    <!-- ================= HERO ================= -->
+    <section class="hero" id="top" data-view="hero">
+      <div class="panel hero-copy">
+        <p class="eyebrow">Authorized EazyVend partner · South India</p>
+        <h1>Fresh protein shakes, <span class="accent">served by a machine.</span></h1>
+        <p class="lead">The EazyVend MAX mixes hot or cold protein shakes on demand, drops its own cup and cleans itself after every drink, 24×7, with no staff. BlendX Automations supplies, installs and services it across South India.</p>
+        <div class="cta-row">
+          <a href="#how" class="btn">See how it works</a>
+          <button type="button" class="btn btn-ghost" id="xray-toggle" aria-pressed="false">See inside the machine</button>
+        </div>
+        <ul class="stats">
+          <li><strong>~15 s</strong><span>per drink</span></li>
+          <li><strong>6</strong><span>hot &amp; cold flavours</span></li>
+          <li><strong>24×7</strong><span>unmanned sales</span></li>
+        </ul>
+      </div>
+      <p class="drag-hint">Drag to rotate the machine ↻</p>
+    </section>
+
+    <!-- ================= HOW IT WORKS (scroll-driven 3D) ================= -->
+    <section class="how" id="how">
+      <div class="section-head panel">
+        <p class="eyebrow">How it works</p>
+        <h2>From tap to shake in six steps</h2>
+        <p>Keep scrolling. The machine opens up and shows you each step as it happens.</p>
+      </div>
+
+      <article class="step panel" data-view="screen" data-step="1">
+        <span class="step-num">01</span>
+        <h3>Tap &amp; customise</h3>
+        <p>Customers pick a drink on the 21.5-inch touchscreen and choose hot or cold, strength and quantity, with the nutrition details shown on screen.</p>
+      </article>
+
+      <article class="step panel" data-view="pay" data-step="2">
+        <span class="step-num">02</span>
+        <h3>Scan to pay</h3>
+        <p>Payment is by QR code, so any UPI app works: Paytm, BHIM UPI, Google Pay, PhonePe and the rest. No cash and no card reader to maintain.</p>
+      </article>
+
+      <article class="step panel" data-view="cup" data-step="3">
+        <span class="step-num">03</span>
+        <h3>Automatic cup drop</h3>
+        <p>A fresh cup drops from the internal tower (100–120 cups) and is placed in the dispense area. No hands touch the cup before the customer does.</p>
+      </article>
+
+      <article class="step panel" data-view="dose" data-step="4">
+        <span class="step-num">04</span>
+        <h3>Precise premix + water</h3>
+        <p>One of six premix canisters doses the exact amount of powder while water arrives from the 5&nbsp;L cold tank (down to 5&nbsp;°C) or the 5&nbsp;L hot tank (up to 90&nbsp;°C).</p>
+      </article>
+
+      <article class="step panel" data-view="mix" data-step="5">
+        <span class="step-num">05</span>
+        <h3>Cyclone mixing</h3>
+        <p>The cyclone mixing system whips the shake smooth and pours it straight into the cup. No lumps, same taste every time.</p>
+      </article>
+
+      <article class="step panel" data-view="collect" data-step="6">
+        <span class="step-num">06</span>
+        <h3>Collect &amp; self-clean</h3>
+        <p>The automatic glass door opens in the lit dispense area. The mixing system is then flushed with hot water, as it is before and after every drink.</p>
+      </article>
+    </section>
+
+    <!-- ================= FEATURES ================= -->
+    <section class="features" id="features" data-view="inside">
+      <div class="panel wide">
+        <p class="eyebrow">Features</p>
+        <h2>Smart · Hygienic · Profitable</h2>
+        <div class="grid">
+          <div class="card"><h4>Hot &amp; cold in one machine</h4><p>Cold drinks down to 5&nbsp;°C and hot drinks up to 90&nbsp;°C, from separate 5&nbsp;L tanks.</p></div>
+          <div class="card"><h4>6-lane beverage system</h4><p>Up to 6 flavours from tall 1–1.5&nbsp;kg canisters, plus configurable combination drinks.</p></div>
+          <div class="card"><h4>21.5" smart touchscreen</h4><p>Android touchscreen where customers customise dilution and quantity and see nutrition details.</p></div>
+          <div class="card"><h4>Automatic cup drop</h4><p>A fresh cup every time, with a cup sensor and automatic glass door on the dispense area.</p></div>
+          <div class="card"><h4>Self-cleaning</h4><p>Pipes and mixing cups are rinsed with hot water before and after each drink.</p></div>
+          <div class="card"><h4>Humidity control</h4><p>Built-in cabin humidity control keeps the premix in good condition and prevents clogging.</p></div>
+          <div class="card"><h4>QR / UPI payments</h4><p>Accepts all QR-based payments through your own Paytm payment gateway.</p></div>
+          <div class="card"><h4>Remote management</h4><p>Wi-Fi / Ethernet connectivity, Bluetooth configuration and remote access to manage the machine.</p></div>
+          <div class="card"><h4>Fully unmanned</h4><p>Stands alone on lockable caster wheels, with up to 40&nbsp;L of water storage and a waste-water container.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SPECS ================= -->
+    <section class="specs" id="specs" data-view="side">
+      <div class="panel">
+        <p class="eyebrow">Specifications</p>
+        <h2>EazyVend MAX</h2>
+        <table>
+          <tr><th>Type</th><td>Hot &amp; cold beverage machine, 6-lane</td></tr>
+          <tr><th>Dimensions</th><td>H 1800 × W 620 × D 725 mm</td></tr>
+          <tr><th>Weight</th><td>155 kg (approx.)</td></tr>
+          <tr><th>Power</th><td>240 V, 50 Hz, 2400 W max</td></tr>
+          <tr><th>Material</th><td>Powder-coated galvanised iron body, stainless-steel tray, SS304 tanks</td></tr>
+          <tr><th>Temperature</th><td>Cold to 5 °C · Hot to 90 °C</td></tr>
+          <tr><th>Tanks</th><td>5 L cold + 5 L hot · up to 40 L water storage</td></tr>
+          <tr><th>Cups</th><td>100–120 cups</td></tr>
+          <tr><th>Flavours</th><td>Up to 6 (hot &amp; cold) + combinations</td></tr>
+          <tr><th>Screen</th><td>21.5" touchscreen, Android 4/32</td></tr>
+          <tr><th>Connectivity</th><td>Wi-Fi (5G band) / Ethernet, Bluetooth</td></tr>
+          <tr><th>Payments</th><td>QR / UPI (Paytm, BHIM UPI, etc.)</td></tr>
+          <tr><th>Mounting</th><td>4 caster wheels, 2 with lock</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- ================= REQUIREMENTS ================= -->
+    <section class="reqs" id="requirements" data-view="wide">
+      <div class="panel wide">
+        <p class="eyebrow">Before installation</p>
+        <h2>What your site needs</h2>
+        <div class="grid">
+          <div class="card"><h4>Power</h4><p>16 A socket on a 32 A MCB, with proper earthing at the plug point.</p></div>
+          <div class="card"><h4>Network</h4><p>A strong, reliable Wi-Fi connection (5G-band supported) or Ethernet.</p></div>
+          <div class="card"><h4>Payments</h4><p>Your own Paytm payment-gateway account. We integrate it with your key ID.</p></div>
+          <div class="card"><h4>Drinks</h4><p>Check every beverage with our installation team before loading. Not every premix is compatible.</p></div>
+          <div class="card"><h4>Software</h4><p>Basic software is free for the first year. Advanced features, and the software from year two, are chargeable.</p></div>
+          <div class="card"><h4>Transport</h4><p>Delivery and installation transport costs are paid by the customer.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= WARRANTY ================= -->
+    <section class="warranty" id="warranty" data-view="wide">
+      <div class="panel wide">
+        <p class="eyebrow">Warranty &amp; support</p>
+        <h2>Manufacturer warranty, serviced locally</h2>
+        <p>Every machine carries the EazyVend Automations Pvt. Ltd. manufacturer warranty. As the authorized sales &amp; service partner, BlendX Automations handles warranty claims and service visits in South India.</p>
+        <!-- TODO: add the warranty period (e.g. "12 months from installation") once confirmed -->
+        <div class="grid three">
+          <div class="card tier featured">
+            <h4>Covered</h4>
+            <p class="tier-len">Parts repaired or replaced free</p>
+            <ul>
+              <li>Main control board</li>
+              <li>Power supply units</li>
+              <li>Motors (except the cup module)</li>
+              <li>Heating system / boilers</li>
+              <li>Cooling system</li>
+              <li>Dispensing valves &amp; sensors</li>
+              <li>Display panel &amp; buttons</li>
+              <li>Water pump assemblies</li>
+            </ul>
+          </div>
+          <div class="card tier">
+            <h4>Cup module</h4>
+            <p class="tier-len">Not under warranty</p>
+            <ul>
+              <li>Delivered verified and working at installation</li>
+              <li>Correct operation and cleaning are the user's responsibility</li>
+              <li>Damaged by bad or incompatible cups, moisture, spills or neglect</li>
+              <li>Repair / gear reset: ₹6,000 per module</li>
+              <li>Replacement if irreparable: ₹20,000 per unit</li>
+            </ul>
+          </div>
+          <div class="card tier">
+            <h4>Not covered</h4>
+            <p class="tier-len">Chargeable</p>
+            <ul>
+              <li>External damage: breakage, impact, accidents, spillage, environmental exposure, improper installation</li>
+              <li>Misuse, abuse, neglect, unauthorised repairs or alterations</li>
+              <li>Compressor gas refill and charging-line service (EazyVend supplies the parts only)</li>
+            </ul>
+          </div>
+        </div>
+        <p class="note">Covered parts are repaired or replaced free of charge within the warranty period, provided there is no sign of misuse, mishandling or external damage. Full terms are in the EazyVend warranty document supplied with your machine.</p>
+      </div>
+    </section>
+
+    <!-- ================= ABOUT / DISTRIBUTOR ================= -->
+    <section class="about" id="about" data-view="side">
+      <div class="panel">
+        <p class="eyebrow">About BlendX Automations</p>
+        <h2>Your local EazyVend partner</h2>
+        <p>BlendX Automations is the <strong>Authorized Distributor and Sales &amp; Service Partner for EazyVend in South India</strong>. EazyVend builds India's first fully in-house developed smart beverage vending machines, made in Noida and installed at 200+ locations across gyms, colleges and corporate spaces.</p>
+        <ul class="ticks">
+          <li>Site survey, delivery &amp; installation</li>
+          <li>Menu setup and premix compatibility checks</li>
+          <li>Payment-gateway integration support</li>
+          <li>Warranty claims, genuine parts and on-site service</li>
+          <li>Coverage: Tamil Nadu, Kerala, Karnataka, Andhra Pradesh, Telangana &amp; Puducherry</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ================= FAQ ================= -->
+    <section class="faq" id="faq" data-view="hero">
+      <div class="panel">
+        <p class="eyebrow">FAQ</p>
+        <h2>Common questions</h2>
+        <details><summary>Where is it a good fit?</summary><p>High-footfall places: gyms, colleges and hostels, offices, hospitals, hotels and malls. Anywhere people want a fresh drink without a counter or staff.</p></details>
+        <details><summary>Can I use my own protein brand?</summary><p>Usually, yes. Every premix has to be checked with our installation team before it goes into the machine, because not all beverages are compatible.</p></details>
+        <details><summary>Does it only make protein shakes?</summary><p>No. It serves hot and cold beverages, so you can mix protein shakes with coffee, hot chocolate or other drinks across its 6 lanes.</p></details>
+        <details><summary>Does it need a water line?</summary><p>No. It stands alone with internal tanks (up to 40 L of water storage) and a waste-water container.</p></details>
+        <details><summary>How do customers pay?</summary><p>By scanning the QR code with any UPI app. You set up your own Paytm payment gateway and we integrate it.</p></details>
+        <details><summary>Who services the machine?</summary><p>BlendX Automations, the authorized EazyVend sales &amp; service partner for South India.</p></details>
+      </div>
+    </section>
+
+    <!-- ================= CONTACT ================= -->
+    <section class="contact" id="contact" data-view="hero">
+      <div class="panel center">
+        <p class="eyebrow">Get started</p>
+        <h2>Bring fresh shakes to your space</h2>
+        <p>Tell us about your location and we'll come back with pricing and a placement plan.</p>
+        <div class="cta-row center">
+          <a class="btn" href="tel:+919894154718">Call 98941 54718</a>
+          <a class="btn btn-ghost" href="tel:+919150307120">Call 91503 07120</a>
+        </div>
+        <address>
+          BlendX Automations<br />
+          No. 11/B, Aanai Kulathamman Kovil, 2nd Street,<br />
+          Kosapet, Vellore – 632 001, Tamil Nadu
+        </address>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <img src="assets/blendx-logo-white.png" alt="BlendX Automations" class="footer-logo" />
+    <p>Authorized Distributor and Sales &amp; Service Partner for EazyVend in South India.</p>
+    <p class="small">© <span id="year"></span> BlendX Automations. EazyVend and EazyVend MAX are trademarks of EazyVend Automations Pvt. Ltd. The 3D model is an illustration.</p>
+  </footer>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>
