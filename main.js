@@ -346,6 +346,34 @@ const SHELF_Y = 2.86;
 machine.add(boxFrom([-W + SKIN, 1.45, -0.05], [0.16, SHELF_Y, -0.03], mat.inner));
 machine.add(boxFrom([-W + SKIN, SHELF_Y - 0.05, -0.62], [0.16, SHELF_Y, 0.02], mat.body));
 
+// two rocker switches at the bottom left of the panel: machine power and the Android screen
+const SW = { y: 1.62, z: -0.03 };
+const switches = [['POWER', -0.5], ['SCREEN', -0.39]].map(([name, x]) => {
+  const plate = boxFrom([x - 0.04, SW.y - 0.07, SW.z], [x + 0.04, SW.y + 0.05, SW.z + 0.012], mat.rubber);
+  const rockerMat = new THREE.MeshStandardMaterial({ color: 0xc22a2a, emissive: 0xff3b2f, emissiveIntensity: 0, roughness: 0.4 });
+  const rocker = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.05, 0.018), rockerMat);
+  rocker.position.set(x, SW.y + 0.005, SW.z + 0.02);
+  const label = new THREE.Mesh(new THREE.PlaneGeometry(0.075, 0.022), new THREE.MeshBasicMaterial({
+    map: canvasTexture(200, 60, (ctx, w) => {
+      ctx.clearRect(0, 0, w, 60);
+      ctx.fillStyle = '#ffffff'; ctx.font = '700 34px "Inter", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(name, w / 2, 42);
+    }), transparent: true, toneMapped: false,
+  }));
+  label.position.set(x, SW.y - 0.045, SW.z + 0.0135);
+  tagged('switches', plate, rocker);
+  machine.add(label);
+  return { rocker, rockerMat };
+});
+function setSwitches(on) {
+  switches.forEach(({ rocker, rockerMat }, i) => {
+    const v = on[i] ? 1 : 0;
+    rocker.rotation.x = v ? -0.35 : 0.35;
+    rockerMat.emissiveIntensity = v ? 1.6 : 0;
+  });
+}
+setSwitches([1, 1]);
+
 // six tall, flat premix canisters on the shelf
 const CAN = { y0: SHELF_Y, y1: 3.48, z: -0.3, w: 0.085, d: 0.36 };
 const canX = (i) => -0.53 + i * 0.118;
@@ -745,6 +773,8 @@ const VIEWS = {
   inside:  { pos: [-3.7, 2.6, 7.2], look: [0, 1.8, 0], shift: 0, xray: 1 },
   water:   { pos: [0.9, 1.15, 3.0], look: [-0.25, 0.5, 0.2], shift: 0.2, xray: 1 },
   waste:   { pos: [1.4, 1.0, 2.7], look: [0.28, 0.5, 0.2], shift: 0.2, xray: 1 },
+  nozzle:  { pos: [0.9, 2.35, 1.9], look: [0.2, 2.02, 0.5], shift: 0.2, xray: 1 },
+  switches: { pos: [-0.1, 1.85, 1.3], look: [-0.45, 1.6, -0.02], shift: 0.2, xray: 1 },
   wide:    { pos: [-3.7, 2.6, 7.2], look: [0, 1.8, 0], shift: 0, xray: 0 },
   side:    { pos: [-3.4, 2.8, 6.6], look: [0, 1.85, 0], shift: -0.22, xray: 0 },
 };
@@ -853,13 +883,17 @@ function tapScreen(x, y) {
 const FOCUS = {
   canisters: { view: 'dose', seg: [5, 6.8], at: () => [-0.23, 3.25, -0.1], title: 'Premix canisters',
     text: 'Six tall canisters on the top shelf hold the premix powder (1–1.5 kg each). For every drink, the right canister releases an exact dose through its spout into the mixing cup below.' },
-  mix: { view: 'mix', seg: [5.6, 9.6], at: () => [BOWL.x, FUN.top + 0.01, FUN.z + FUN.r], title: 'Cyclone mixing cup',
+  mix: { view: 'mix', seg: [5.6, 9.6], at: () => [BOWL.x, FUN.top + 0.01, FUN.z + FUN.r], title: 'Cyclone mixing cup', left: true,
     text: 'Each canister has its own grey mixing cup. The powder drops in, hot or cold water enters at an angle and spins into a cyclone vortex, and the mixed drink flows down the clear tube to the nozzle.' },
   cupdrop: { view: 'cup', seg: [3.4, 4.9], at: () => [TOWER.x, 2.9, TOWER.z + TOWER.r], title: 'Automatic cup drop',
     text: 'A tall clear tube holds the cups (100–120) directly above the dispense area. The round cup dispenser at its base releases one cup at a time, which drops straight down onto the tray.' },
-  dispense: { view: 'collect', seg: [7.9, 12.5], at: () => [CX, 1.78, 0.68], title: 'Dispense area',
+  nozzle: { view: 'nozzle', seg: [7.8, 9.95], at: () => [NOZ.x, NOZ.y + 0.06, NOZ.z + 0.1], title: 'Nozzle',
+    text: 'Separate from the mixing cups: the mixed drink travels from the cyclone mixer through the clear tubes and connector to the nozzle, which pours it straight into the cup below.' },
+  switches: { view: 'switches', seg: [0, 0.1], at: () => [-0.445, SW.y + 0.07, SW.z + 0.03], title: 'Power & screen switches', short: 'Switches', left: true,
+    text: 'Two switches at the bottom left inside the machine: one powers the whole machine, the other turns the Android touchscreen on and off. Service staff use them during refills and maintenance.' },
+  dispense: { view: 'collect', seg: [9.9, 12.5], at: () => [CX, 1.78, 0.68], title: 'Dispense area',
     text: 'The drink arrives through the clear tubes and pours from the nozzle into the cup. When it is ready, the lit glass door opens automatically for the customer to collect.' },
-  water: { view: 'water', seg: [5.6, 7.4], at: () => [-0.27, 0.66, 0.34], title: 'Water cans · 2 × 25 L',
+  water: { view: 'water', seg: [5.6, 7.4], at: () => [-0.27, 0.66, 0.34], title: 'Water cans · 2 × 25 L', left: true,
     text: 'Two 25-litre water cans (about 50 litres) at the bottom supply the machine, so no water line is needed. The water is pumped up to the mixing cups and chilled or heated for each drink.' },
   waste: { view: 'waste', seg: [10.3, 12.9], at: () => [0.3, 0.56, 0.34], title: 'Waste-water bucket',
     text: 'Rinse water from the self-clean cycle and drips from the tray drain into the lidded bucket at the bottom, which is emptied during routine service.' },
@@ -870,6 +904,7 @@ const hotspotsEl = document.getElementById('hotspots');
 const cardTitle = document.getElementById('ex-title');
 const cardText = document.getElementById('ex-text');
 const cardClose = document.getElementById('ex-close');
+const cardHint = document.getElementById('ex-hint');
 const hotspotBtns = {};
 if (hotspotsEl) {
   for (const [key, f] of Object.entries(FOCUS)) {
@@ -877,7 +912,8 @@ if (hotspotsEl) {
     b.type = 'button';
     b.className = 'hotspot';
     b.innerHTML = '<span class="dot"></span><span class="lbl"></span>';
-    b.querySelector('.lbl').textContent = f.title;
+    b.querySelector('.lbl').textContent = f.short ?? f.title;
+    if (f.left) b.classList.add('left');
     b.addEventListener('click', () => setFocus(key));
     hotspotsEl.appendChild(b);
     hotspotBtns[key] = b;
@@ -885,20 +921,24 @@ if (hotspotsEl) {
 }
 function setFocus(key) {
   focus = key;
+  if (typeof setSwitches === 'function') setSwitches([1, 1]);
   focusStart = clock.elapsedTime;
   for (const [k, b] of Object.entries(hotspotBtns)) b.classList.toggle('on', k === key);
   if (!cardTitle) return;
   if (key) {
     cardTitle.textContent = FOCUS[key].title;
     cardText.textContent = FOCUS[key].text;
-    cardClose.textContent = '← Back to the whole machine';
+    cardHint.hidden = false;
+    cardClose.hidden = true;
   } else {
     cardTitle.textContent = 'Explore inside';
-    cardText.textContent = 'Tap a highlighted part, or the part itself, to see how it works.';
+    cardText.textContent = 'Tap any highlighted point, or the part itself, to see it working.';
+    cardHint.hidden = true;
+    cardClose.hidden = false;
     cardClose.textContent = 'Close the machine';
   }
 }
-cardClose?.addEventListener('click', () => { if (focus) setFocus(null); else setManualXray(false); });
+cardClose?.addEventListener('click', () => setManualXray(false));
 setFocus(null);
 const hp = new THREE.Vector3();
 function updateHotspots(show) {
@@ -914,7 +954,8 @@ function updateHotspots(show) {
     hp.project(camera);
     const off = hp.z > 1 || Math.abs(hp.x) > 1.05 || Math.abs(hp.y) > 1.05;
     b.style.display = off ? 'none' : '';
-    b.style.transform = `translate(${r.left + (hp.x + 1) / 2 * r.width}px, ${r.top + (1 - hp.y) / 2 * r.height}px)`;
+    const tx = `translate(${r.left + (hp.x + 1) / 2 * r.width}px, ${r.top + (1 - hp.y) / 2 * r.height}px)`;
+    b.style.transform = f.left ? `${tx} translateX(calc(-100% + 11px))` : tx;
   }
 }
 function pickPart(e) {
@@ -948,7 +989,8 @@ canvas.addEventListener('pointerup', (e) => {
     if (p) { yawVel = 0; tapScreen(...p); return; }
     if (exploring()) {
       const key = pickPart(e);
-      if (key) { yawVel = 0; setFocus(key); }
+      if (key) { yawVel = 0; setFocus(key === focus ? null : key); }
+      else if (focus) setFocus(null); // tapped outside the parts: back to the whole machine
     }
   }
 });
@@ -976,7 +1018,13 @@ function frame() {
     if (t >= CYCLE) { orderStart = null; mode = 'user'; screenState = 'menu'; screenTex.redraw(); t = 0; }
     else view = t < 3.6 ? 'screen' : t < 5 ? 'cup' : t < 7.5 ? 'dose' : t < 10 ? 'mix' : 'collect';
     applyCycle(t, time, orderStart !== null, false);
+  } else if (focus === 'switches') {
+    const ph = (time - focusStart) % 4;
+    setSwitches([ph > 0.8 ? 1 : 0, ph > 1.8 ? 1 : 0]);
+    view = 'switches';
+    applyCycle(0, time, false, false);
   } else if (focus) {
+    setSwitches([1, 1]);
     const [a, b] = FOCUS[focus].seg;
     t = Math.min(a + ((time - focusStart) % (b - a + 0.8)), b - 0.001);
     view = FOCUS[focus].view;

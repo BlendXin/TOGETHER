@@ -236,3 +236,7 @@ address { font-style: normal; color: var(--muted); margin-top: 10px; line-height
 @media (prefers-reduced-motion: reduce) { .hotspot .dot { animation: none; } }
 .hero-copy { transition: opacity .4s ease; }
 body.exploring .hero-copy { opacity: 0; pointer-events: none; }
+.explore-card .ex-hint { font-size: 13px !important; color: var(--accent) !important; margin: 0 !important; }
+.explore-card [hidden] { display: none !important; }
+.hotspot.left { flex-direction: row-reverse; transform-origin: right center; }
+.hotspot.left { margin: -11px 0 0 0; }
