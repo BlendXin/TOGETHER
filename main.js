@@ -109,7 +109,7 @@ function tagged(key, ...objs) {
 
 
 const W = 0.62, FRONT = 0.72, BACK = -0.72, TOP = 3.6, BASE = 0.14, SKIN = 0.025;
-const BAY = { x0: -0.26, x1: 0.26, y0: 1.62, y1: 2.12, z: 0.42 };
+const BAY = { x0: 0.02, x1: 0.48, y0: 1.62, y1: 2.12, z: 0.42 };
 
 // hollow cabinet so the internals can be revealed
 machine.add(boxFrom([-W, BASE, BACK], [W, TOP, BACK + SKIN], mat.body));
@@ -303,57 +303,81 @@ const partnerTex = canvasTexture(1024, 80, (ctx, w, h) => {
 });
 decal(partnerTex, 0.9, 0.07, 0, 1.09);
 
-// ------------------------------------------------------------------ dispense area
+// ------------------------------------------------------------------ dispense area (right of centre, cup tube directly above it)
+const CX = (BAY.x0 + BAY.x1) / 2;
 [
   boxFrom([BAY.x0, BAY.y0, BAY.z], [BAY.x1, BAY.y1, BAY.z + 0.01], mat.inner),
   // ceiling with a slot where the cup drops through
-  boxFrom([BAY.x0, BAY.y1 - 0.01, BAY.z], [-0.09, BAY.y1, FRONT - 0.02], mat.inner),
-  boxFrom([0.09, BAY.y1 - 0.01, BAY.z], [BAY.x1, BAY.y1, FRONT - 0.02], mat.inner),
-  boxFrom([-0.09, BAY.y1 - 0.01, BAY.z], [0.09, BAY.y1, 0.49], mat.inner),
-  boxFrom([-0.09, BAY.y1 - 0.01, 0.67], [0.09, BAY.y1, FRONT - 0.02], mat.inner),
+  boxFrom([BAY.x0, BAY.y1 - 0.01, BAY.z], [CX - 0.09, BAY.y1, FRONT - 0.02], mat.inner),
+  boxFrom([CX + 0.09, BAY.y1 - 0.01, BAY.z], [BAY.x1, BAY.y1, FRONT - 0.02], mat.inner),
+  boxFrom([CX - 0.09, BAY.y1 - 0.01, BAY.z], [CX + 0.09, BAY.y1, 0.47], mat.inner),
+  boxFrom([CX - 0.09, BAY.y1 - 0.01, 0.65], [CX + 0.09, BAY.y1, FRONT - 0.02], mat.inner),
   boxFrom([BAY.x0, BAY.y0, BAY.z], [BAY.x0 + 0.01, BAY.y1, FRONT - 0.02], mat.inner),
   boxFrom([BAY.x1 - 0.01, BAY.y0, BAY.z], [BAY.x1, BAY.y1, FRONT - 0.02], mat.inner),
   boxFrom([BAY.x0, BAY.y0, BAY.z], [BAY.x1, BAY.y0 + 0.02, FRONT - 0.02], mat.steel),
   boxFrom([BAY.x0 + 0.02, BAY.y1 - 0.02, FRONT - 0.06], [BAY.x1 - 0.02, BAY.y1 - 0.01, FRONT - 0.04], mat.accent),
+  // black dispense housing behind and below the bay (as in the photos)
+  boxFrom([BAY.x0 - 0.02, 1.45, 0.2], [BAY.x1 + 0.02, BAY.y1 + 0.02, BAY.z], mat.body),
+  boxFrom([BAY.x0 - 0.02, 1.45, BAY.z], [BAY.x1 + 0.02, BAY.y0, FRONT - 0.03], mat.body),
 ].forEach((m) => tagged('cupdrop', m));
 const bayLight = new THREE.PointLight(ACCENT, 0.3, 0.9, 1.5);
-bayLight.position.set(0, 2.05, 0.62);
+bayLight.position.set(CX, 2.05, 0.62);
 machine.add(bayLight);
 
 // automatic glass door — slides up behind the panel
 const doorGroup = new THREE.Group();
 const door = new THREE.Mesh(new THREE.PlaneGeometry(BAY.x1 - BAY.x0, BAY.y1 - BAY.y0), mat.glass);
-door.position.set(0, (BAY.y0 + BAY.y1) / 2, FRONT - 0.03);
+door.position.set(CX, (BAY.y0 + BAY.y1) / 2, FRONT - 0.03);
 door.renderOrder = 5;
 doorGroup.add(door, boxFrom([BAY.x0, BAY.y0 + 0.02, FRONT - 0.035], [BAY.x1, BAY.y0 + 0.035, FRONT - 0.025], mat.steel));
 machine.add(doorGroup);
 
-// ------------------------------------------------------------------ internals
-// six premix canisters (6-lane system)
-const CAN = { y0: 2.76, y1: 3.34, z: 0.08, w: 0.13, d: 0.26 };
-const canX = (i) => -0.46 + i * 0.152;
+// ------------------------------------------------------------------ internals (left: canisters + mixing cups; right: cup tube)
+const funnelMat = new THREE.MeshStandardMaterial({
+  color: 0x8d939b, roughness: 0.45, metalness: 0.1, transparent: true, opacity: 0.62, depthWrite: false, side: THREE.DoubleSide,
+});
+const greyMat = new THREE.MeshStandardMaterial({ color: 0x8d939b, roughness: 0.5, metalness: 0.1 });
+const canMatW = new THREE.MeshStandardMaterial({
+  color: 0xeef2f6, roughness: 0.35, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide,
+});
+
+// mounting panel and canister shelf
+const SHELF_Y = 2.86;
+machine.add(boxFrom([-W + SKIN, 1.45, -0.05], [0.16, SHELF_Y, -0.03], mat.inner));
+machine.add(boxFrom([-W + SKIN, SHELF_Y - 0.05, -0.62], [0.16, SHELF_Y, 0.02], mat.body));
+
+// six tall, flat premix canisters on the shelf
+const CAN = { y0: SHELF_Y, y1: 3.48, z: -0.3, w: 0.085, d: 0.36 };
+const canX = (i) => -0.53 + i * 0.118;
+const FUN = { z: 0.06, top: 2.78, mid: 2.71, bot: 2.64, r: 0.05 }; // mixing cup under each canister
 const canisters = FLAVOURS.map((f, i) => {
   const x = canX(i);
-  const powder = new THREE.Mesh(new THREE.BoxGeometry(CAN.w - 0.02, 1, CAN.d - 0.02), new THREE.MeshStandardMaterial({ color: f.powder, roughness: 1 }));
+  const powder = new THREE.Mesh(new THREE.BoxGeometry(CAN.w - 0.016, 1, CAN.d - 0.02), new THREE.MeshStandardMaterial({ color: f.powder, roughness: 1 }));
   powder.position.set(x, 0, CAN.z);
-  const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 16), mat.darkSteel);
-  motor.rotation.x = Math.PI / 2;
-  motor.position.set(x, CAN.y0 - 0.05, CAN.z - 0.08);
-  const label = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.036), new THREE.MeshBasicMaterial({
+  const label = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.03), new THREE.MeshBasicMaterial({
     map: canvasTexture(256, 72, (ctx, w) => {
       ctx.clearRect(0, 0, w, 72);
       ctx.fillStyle = '#ffffff'; ctx.font = '700 30px "Inter", sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(f.name.toUpperCase(), w / 2, 48);
     }), transparent: true, toneMapped: false,
   }));
-  label.position.set(x, CAN.y1 + 0.07, CAN.z + CAN.d / 2);
-  tagged('canisters',
-    boxFrom([x - CAN.w / 2, CAN.y0, CAN.z - CAN.d / 2], [x + CAN.w / 2, CAN.y1, CAN.z + CAN.d / 2], mat.plastic),
-    powder,
-    boxFrom([x - CAN.w / 2 - 0.005, CAN.y1, CAN.z - CAN.d / 2 - 0.005], [x + CAN.w / 2 + 0.005, CAN.y1 + 0.03, CAN.z + CAN.d / 2 + 0.005], mat.grey),
-    boxFrom([x - 0.05, CAN.y0 - 0.1, CAN.z - 0.04], [x + 0.05, CAN.y0, CAN.z + 0.08], mat.grey),
-    motor, label,
-  );
+  label.position.set(x, CAN.y1 + 0.04, CAN.z + CAN.d / 2);
+  // outlet spout from the canister's front down into its mixing cup
+  const spoutArm = boxFrom([x - 0.014, SHELF_Y + 0.005, CAN.z + CAN.d / 2], [x + 0.014, SHELF_Y + 0.04, FUN.z + 0.01], canMatW);
+  const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.011, 0.08, 12), canMatW);
+  spout.position.set(x, SHELF_Y - 0.01, FUN.z);
+  // grey mixing cup: cylinder on top, cone below, elbow outlet
+  const fTop = new THREE.Mesh(new THREE.CylinderGeometry(FUN.r, FUN.r, FUN.top - FUN.mid, 28, 1, true), funnelMat);
+  fTop.position.set(x, (FUN.top + FUN.mid) / 2, FUN.z);
+  const fCone = new THREE.Mesh(new THREE.CylinderGeometry(FUN.r, 0.016, FUN.mid - FUN.bot, 28, 1, true), funnelMat);
+  fCone.position.set(x, (FUN.mid + FUN.bot) / 2, FUN.z);
+  const fRim = new THREE.Mesh(new THREE.TorusGeometry(FUN.r, 0.005, 6, 28), greyMat);
+  fRim.rotation.x = Math.PI / 2;
+  fRim.position.set(x, FUN.top, FUN.z);
+  const bracket = boxFrom([x - 0.02, FUN.mid - 0.02, -0.03], [x + 0.02, FUN.mid + 0.02, FUN.z - FUN.r + 0.004], greyMat);
+  tagged('canisters', boxFrom([x - CAN.w / 2, CAN.y0, CAN.z - CAN.d / 2], [x + CAN.w / 2, CAN.y1, CAN.z + CAN.d / 2], canMatW), powder, spoutArm, spout);
+  tagged('mix', fTop, fCone, fRim, bracket);
+  machine.add(label);
   return { powder, fill: 0.9 - ((i * 37) % 5) * 0.1 };
 });
 function setFill(c, f) {
@@ -362,41 +386,12 @@ function setFill(c, f) {
   c.powder.position.y = CAN.y0 + 0.01 + h / 2;
 }
 
-// cyclone mixing cup: a separate cup where the powder drops in and the water spins into a vortex
-const BOWL = { x: -0.22, z: 0.42, y0: 2.28, y1: 2.5, r: 0.1 };
-const NOZ = { x: -0.05, y: BAY.y1 - 0.02, z: 0.6 };
+// liquid inside the active mixing cup: calm surface or a spinning cyclone vortex
+const BOWL = { x: canX(sel.flavour), z: FUN.z, y0: FUN.mid, y1: FUN.top - 0.006, r: FUN.r };
 const bowlH = BOWL.y1 - BOWL.y0;
-const bowl = new THREE.Mesh(new THREE.CylinderGeometry(BOWL.r, BOWL.r, bowlH, 40, 1, true), mat.plastic);
-bowl.position.set(BOWL.x, BOWL.y0 + bowlH / 2, BOWL.z);
-const bowlBase = new THREE.Mesh(new THREE.CylinderGeometry(BOWL.r + 0.015, BOWL.r + 0.02, 0.05, 40), mat.steel);
-bowlBase.position.set(BOWL.x, BOWL.y0 - 0.025, BOWL.z);
-const bowlRim = new THREE.Mesh(new THREE.TorusGeometry(BOWL.r, 0.008, 8, 40), mat.steel);
-bowlRim.rotation.x = Math.PI / 2;
-bowlRim.position.set(BOWL.x, BOWL.y1, BOWL.z);
-// powder inlet funnel on top of the mixing cup
-const inlet = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.016, 0.07, 24, 1, true), mat.steel);
-inlet.position.set(BOWL.x, BOWL.y1 + 0.06, BOWL.z);
-const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.016, 0.06, 16), mat.steel);
-nozzle.position.set(NOZ.x, NOZ.y, NOZ.z);
-const spout = new THREE.CatmullRomCurve3([
-  new THREE.Vector3(BOWL.x, BOWL.y0 - 0.05, BOWL.z), new THREE.Vector3(BOWL.x + 0.03, BAY.y1 + 0.08, BOWL.z + 0.08),
-  new THREE.Vector3(NOZ.x, BAY.y1 + 0.03, NOZ.z),
-]);
-// mixing-cup label
-const mixLabel = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.03), new THREE.MeshBasicMaterial({
-  map: canvasTexture(320, 60, (ctx, w, h) => {
-    ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = '#c6ff3d'; ctx.font = '700 30px "Inter", sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('CYCLONE MIXER', w / 2, 40);
-  }), transparent: true, toneMapped: false,
-}));
-mixLabel.position.set(BOWL.x - 0.06, BOWL.y0 - 0.075, BOWL.z + BOWL.r + 0.03);
-tagged('mix', bowl, bowlBase, bowlRim, inlet);
-machine.add(nozzle, mixLabel, new THREE.Mesh(new THREE.TubeGeometry(spout, 24, 0.014, 10), mat.steel));
-
 const swirlTex = canvasTexture(256, 256, (ctx, w, h) => {
   ctx.fillStyle = hex(FLAVOURS[sel.flavour].shake); ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 6;
+  ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 7;
   for (let k = 0; k < 4; k++) {
     ctx.beginPath();
     for (let a = 0; a < 9; a += 0.1) {
@@ -410,113 +405,154 @@ swirlTex.wrapS = swirlTex.wrapT = THREE.RepeatWrapping;
 const bowlLiquidSide = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
 const bowlLiquidTop = new THREE.MeshStandardMaterial({ map: swirlTex, roughness: 0.25 });
 const vortexMat = new THREE.MeshStandardMaterial({ map: swirlTex, roughness: 0.25, side: THREE.DoubleSide });
-// calm liquid (flat top) and a spinning vortex (dipped centre); both are 1 unit tall and scaled by level
-const R = BOWL.r - 0.006;
-const calm = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 1, 40), [bowlLiquidSide, bowlLiquidTop, bowlLiquidSide]);
+const R = BOWL.r - 0.004;
+const calm = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 1, 32), [bowlLiquidSide, bowlLiquidTop, bowlLiquidSide]);
 calm.position.y = 0.5;
 const vortex = new THREE.Mesh(new THREE.LatheGeometry([
   new THREE.Vector2(0.001, 0), new THREE.Vector2(R, 0), new THREE.Vector2(R, 1),
-  new THREE.Vector2(R * 0.8, 0.93), new THREE.Vector2(R * 0.55, 0.78), new THREE.Vector2(R * 0.3, 0.55),
-  new THREE.Vector2(R * 0.12, 0.32), new THREE.Vector2(0.001, 0.22),
-], 40), vortexMat);
+  new THREE.Vector2(R * 0.8, 0.9), new THREE.Vector2(R * 0.55, 0.7), new THREE.Vector2(R * 0.3, 0.45),
+  new THREE.Vector2(R * 0.12, 0.25), new THREE.Vector2(0.001, 0.15),
+], 32), vortexMat);
 const bowlLiquid = new THREE.Group();
 bowlLiquid.add(calm, vortex);
 bowlLiquid.position.set(BOWL.x, BOWL.y0, BOWL.z);
 machine.add(bowlLiquid);
+function moveMixCup(i) {
+  BOWL.x = canX(i);
+  bowlLiquid.position.x = BOWL.x;
+  rinseLight.position.x = BOWL.x;
+}
 
-// feed tubes: each canister doser → powder inlet on the mixing cup
-const INLET = new THREE.Vector3(BOWL.x, BOWL.y1 + 0.1, BOWL.z);
-const feedCurves = FLAVOURS.map((_, i) => {
+// powder path: spout → mixing cup
+const powderCurves = FLAVOURS.map((_, i) => new THREE.LineCurve3(
+  new THREE.Vector3(canX(i), SHELF_Y - 0.05, FUN.z), new THREE.Vector3(canX(i), FUN.mid + 0.01, FUN.z),
+));
+
+// clear drink tubes: each mixing cup → one connector block → nozzle above the cup
+const MAN = new THREE.Vector3(-0.2, 2.02, FUN.z);
+machine.add(boxFrom([MAN.x - 0.045, MAN.y - 0.04, FUN.z - 0.04], [MAN.x + 0.045, MAN.y + 0.03, FUN.z + 0.03], mat.rubber));
+const NOZ = { x: CX - 0.04, y: BAY.y1 - 0.02, z: 0.56 };
+const tubeMat = new THREE.MeshStandardMaterial({ color: 0xf2f6f8, roughness: 0.2, transparent: true, opacity: 0.5 });
+const toNozzle = [
+  new THREE.Vector3(MAN.x, MAN.y - 0.05, FUN.z + 0.02), new THREE.Vector3(MAN.x + 0.1, 1.98, 0.16),
+  new THREE.Vector3(BAY.x0 - 0.05, 2.18, 0.4), new THREE.Vector3(CX - 0.15, 2.18, NOZ.z), new THREE.Vector3(NOZ.x, BAY.y1 + 0.02, NOZ.z),
+];
+machine.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(toNozzle), 48, 0.012, 8), tubeMat));
+const drinkCurves = FLAVOURS.map((_, i) => {
   const x = canX(i);
-  const c = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(x, CAN.y0 - 0.1, CAN.z + 0.04),
-    new THREE.Vector3(x, CAN.y0 - 0.18, CAN.z + 0.12),
-    new THREE.Vector3(BOWL.x + (x - BOWL.x) * 0.35, INLET.y + 0.08, BOWL.z - 0.05),
-    INLET.clone(),
-  ]);
-  machine.add(new THREE.Mesh(new THREE.TubeGeometry(c, 32, 0.012, 10), mat.tube));
-  return c;
+  const top = [
+    new THREE.Vector3(x, FUN.bot - 0.01, FUN.z), new THREE.Vector3(x, FUN.bot - 0.07, FUN.z + 0.03),
+    new THREE.Vector3(x + (MAN.x - x) * 0.5, 2.3, FUN.z + 0.03), new THREE.Vector3(MAN.x + (x - MAN.x) * 0.08, MAN.y + 0.04, FUN.z),
+  ];
+  machine.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(top), 32, 0.009, 8), tubeMat));
+  return new THREE.CatmullRomCurve3([...top, ...toNozzle]);
 });
-// powder path = feed tube, then a straight drop into the mixing cup
-const powderCurves = feedCurves.map((c) => new THREE.CatmullRomCurve3([
-  ...c.points, new THREE.Vector3(BOWL.x, BOWL.y1 - 0.02, BOWL.z), new THREE.Vector3(BOWL.x, BOWL.y0 + 0.05, BOWL.z),
-]));
+const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.014, 0.05, 16), mat.steel);
+nozzle.position.set(NOZ.x, NOZ.y, NOZ.z);
+machine.add(nozzle);
 
-// water: two 25 L cans at the bottom (≈50 L), feeding the mixing cup; waste bucket beside them
-const canMat = new THREE.MeshStandardMaterial({ color: 0x3d8fe0, roughness: 0.2, transparent: true, opacity: 0.45, depthWrite: false });
-const canWaterMat = new THREE.MeshStandardMaterial({ color: 0x1f6fd0, roughness: 0.3, transparent: true, opacity: 0.8 });
+// water: two 25 L clear jars at the bottom (≈50 L) → pipe up the left wall → rail feeding every mixing cup
+const jarMat = new THREE.MeshStandardMaterial({ color: 0xdbeefa, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide });
+const jarWater = new THREE.MeshStandardMaterial({ color: 0x9fd2f2, roughness: 0.1, transparent: true, opacity: 0.45, depthWrite: false });
+const capMat = new THREE.MeshStandardMaterial({ color: 0x1f6fd0, roughness: 0.4 });
 const canLabelTex = canvasTexture(200, 80, (ctx, w, h) => {
   ctx.clearRect(0, 0, w, h);
   ctx.fillStyle = '#ffffff'; ctx.font = '700 44px "Space Grotesk", sans-serif'; ctx.textAlign = 'center';
   ctx.fillText('25 L', w / 2, 56);
 });
-const WATER_CANS = [-0.42, -0.13];
+const WATER_CANS = [-0.42, -0.12];
 for (const x of WATER_CANS) {
   const g = new THREE.Group();
-  const shell = boxFrom([-0.13, 0, -0.17], [0.13, 0.5, 0.17], canMat);
-  const water = boxFrom([-0.12, 0.01, -0.16], [0.12, 0.4, 0.16], canWaterMat);
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.05, 16), mat.rubber);
-  cap.position.set(0.05, 0.52, 0);
-  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 8, 16, Math.PI), mat.water);
-  handle.position.set(-0.05, 0.5, 0);
-  const label = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.056), new THREE.MeshBasicMaterial({ map: canLabelTex, transparent: true, toneMapped: false }));
-  label.position.set(0, 0.25, 0.171);
-  g.add(shell, water, cap, handle, label);
-  g.position.set(x, BASE + 0.02, 0.15);
+  const body = new THREE.Mesh(new THREE.LatheGeometry([
+    new THREE.Vector2(0.001, 0), new THREE.Vector2(0.13, 0), new THREE.Vector2(0.135, 0.04), new THREE.Vector2(0.135, 0.4),
+    new THREE.Vector2(0.11, 0.48), new THREE.Vector2(0.04, 0.53), new THREE.Vector2(0.035, 0.57),
+  ], 32), jarMat);
+  const water = new THREE.Mesh(new THREE.CylinderGeometry(0.128, 0.125, 0.36, 32), jarWater);
+  water.position.y = 0.19;
+  for (const y of [0.12, 0.22, 0.32]) {
+    const rib = new THREE.Mesh(new THREE.TorusGeometry(0.136, 0.006, 6, 32), jarMat);
+    rib.rotation.x = Math.PI / 2; rib.position.y = y; g.add(rib);
+  }
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.04, 16), capMat);
+  cap.position.y = 0.58;
+  const label = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.048), new THREE.MeshBasicMaterial({ map: canLabelTex, transparent: true, toneMapped: false }));
+  label.position.set(0, 0.26, 0.14);
+  g.add(body, water, cap, label);
+  g.position.set(x, BASE + 0.02, 0.2);
   tagged('water', g);
 }
-const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.1, 0.3, 24), mat.bucket);
-bucket.position.set(0.33, BASE + 0.17, 0.2);
+// blue waste bucket with lid
+const bucketMat = new THREE.MeshStandardMaterial({ color: 0x1e7fd8, roughness: 0.45 });
+const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.34, 28), bucketMat);
+bucket.position.set(0.3, BASE + 0.19, 0.2);
+const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.02, 28), bucketMat);
+lid.position.set(0.3, BASE + 0.37, 0.2);
 const bucketLabel = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.05), new THREE.MeshBasicMaterial({
-  map: canvasTexture(240, 70, (ctx, w, h) => {
-    ctx.clearRect(0, 0, w, h);
+  map: canvasTexture(240, 70, (ctx, w) => {
+    ctx.clearRect(0, 0, w, 70);
     ctx.fillStyle = '#ffffff'; ctx.font = '700 34px "Inter", sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('WASTE', w / 2, 48);
   }), transparent: true, toneMapped: false,
 }));
-bucketLabel.position.set(0.33, BASE + 0.2, 0.322);
-tagged('waste', bucket);
+bucketLabel.position.set(0.3, BASE + 0.2, 0.33);
+tagged('waste', bucket, lid);
 machine.add(bucketLabel);
 
-// water line: both can caps join, then up the left side into the mixing cup at an angle (that's what spins the vortex)
-const waterCurve = new THREE.CatmullRomCurve3([
-  new THREE.Vector3(WATER_CANS[1] + 0.05, BASE + 0.56, 0.15), new THREE.Vector3(-0.2, BASE + 0.7, 0.3),
-  new THREE.Vector3(-0.45, 1.0, 0.32), new THREE.Vector3(-0.47, 1.8, 0.35), new THREE.Vector3(-0.42, 2.38, 0.42),
-  new THREE.Vector3(BOWL.x - BOWL.r - 0.02, BOWL.y1 - 0.04, BOWL.z + 0.05),
-]);
-const branch = new THREE.CatmullRomCurve3([
-  new THREE.Vector3(WATER_CANS[0] + 0.05, BASE + 0.56, 0.15), new THREE.Vector3(-0.33, BASE + 0.66, 0.26), new THREE.Vector3(-0.2, BASE + 0.7, 0.3),
-]);
-const pipeMat = new THREE.MeshStandardMaterial({ color: 0x8cc8f5, roughness: 0.25, transparent: true, opacity: 0.7 });
-machine.add(new THREE.Mesh(new THREE.TubeGeometry(waterCurve, 64, 0.013, 8), pipeMat));
-machine.add(new THREE.Mesh(new THREE.TubeGeometry(branch, 24, 0.013, 8), pipeMat));
-const pump = boxFrom([-0.52, 1.1, 0.26], [-0.4, 1.24, 0.4], mat.darkSteel);
-machine.add(pump);
+const pipeMat = new THREE.MeshStandardMaterial({ color: 0x8cc8f5, roughness: 0.25, transparent: true, opacity: 0.75 });
+const supply = [
+  new THREE.Vector3(WATER_CANS[1], BASE + 0.62, 0.2), new THREE.Vector3(-0.3, BASE + 0.74, 0.28),
+  new THREE.Vector3(-0.55, 1.0, 0.3), new THREE.Vector3(-0.57, 1.9, 0.2), new THREE.Vector3(-0.57, 2.6, 0.13),
+  new THREE.Vector3(-0.57, FUN.top + 0.05, 0.12),
+];
+machine.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(supply), 64, 0.012, 8), pipeMat));
+machine.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+  new THREE.Vector3(WATER_CANS[0], BASE + 0.62, 0.2), new THREE.Vector3(-0.36, BASE + 0.72, 0.26), new THREE.Vector3(-0.3, BASE + 0.74, 0.28),
+]), 16, 0.012, 8), pipeMat));
+const RAIL_Y = FUN.top + 0.05, RAIL_Z = 0.12;
+machine.add(boxFrom([-0.575, RAIL_Y - 0.008, RAIL_Z - 0.008], [canX(5) + 0.06, RAIL_Y + 0.008, RAIL_Z + 0.008], mat.steel));
+// water enters each mixing cup at an angle (tangentially) — that is what spins the cyclone
+const inletAt = (x) => new THREE.Vector3(x + FUN.r * 0.75, FUN.top - 0.012, FUN.z + FUN.r * 0.5);
+FLAVOURS.forEach((_, i) => {
+  const x = canX(i);
+  machine.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+    new THREE.Vector3(x + 0.04, RAIL_Y, RAIL_Z), new THREE.Vector3(x + 0.05, FUN.top + 0.02, FUN.z + 0.06), inletAt(x),
+  ]), 12, 0.006, 6), mat.steel));
+});
+const waterCurves = FLAVOURS.map((_, i) => new THREE.CatmullRomCurve3([
+  ...supply, new THREE.Vector3(canX(i) + 0.04, RAIL_Y, RAIL_Z), new THREE.Vector3(canX(i) + 0.05, FUN.top + 0.02, FUN.z + 0.06), inletAt(canX(i)),
+]));
 const drainCurve = new THREE.CatmullRomCurve3([
-  new THREE.Vector3(0.18, BAY.y0, 0.5), new THREE.Vector3(0.3, 1.2, 0.4), new THREE.Vector3(0.33, BASE + 0.34, 0.2),
+  new THREE.Vector3(CX + 0.15, BAY.y0, 0.5), new THREE.Vector3(0.38, 1.3, 0.3), new THREE.Vector3(0.3, BASE + 0.4, 0.2),
 ]);
 machine.add(new THREE.Mesh(new THREE.TubeGeometry(drainCurve, 24, 0.01, 8), mat.tube));
 
-// cup stack (100–120 cups) directly above the dispense area, with drop mechanism
-const TOWER = { x: 0, z: 0.58, y0: 2.24, y1: 2.66, r: 0.085 };
+// tall clear cup tube on the round cup dispenser, directly above the dispense area
+const TOWER = { x: CX, z: 0.56, y0: BAY.y1 + 0.12, y1: 3.36, r: 0.085 };
 const tower = new THREE.Mesh(new THREE.CylinderGeometry(TOWER.r, TOWER.r, TOWER.y1 - TOWER.y0, 32, 1, true), mat.plastic);
 tower.position.set(TOWER.x, (TOWER.y0 + TOWER.y1) / 2, TOWER.z);
-tagged('cupdrop', tower);
 const CUP_H = 0.24;
 const cupGeo = new THREE.LatheGeometry([
   new THREE.Vector2(0, 0), new THREE.Vector2(0.055, 0), new THREE.Vector2(0.075, CUP_H), new THREE.Vector2(0.079, CUP_H),
 ], 32);
-for (let i = 0; i < 4; i++) {
+for (let i = 0; i < 14; i++) {
   const c = new THREE.Mesh(cupGeo, mat.cupStack);
-  c.position.set(TOWER.x, TOWER.y0 + 0.02 + i * 0.065, TOWER.z);
+  c.position.set(TOWER.x, TOWER.y0 + 0.01 + i * 0.05, TOWER.z);
   machine.add(c);
 }
-const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.1, 32, 1, true), mat.darkSteel);
-collar.position.set(TOWER.x, BAY.y1 + 0.06, TOWER.z);
-const collarRing = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.012, 8, 32), mat.accent);
+const dispenser = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.11, 36, 1, true), greyMat);
+dispenser.position.set(TOWER.x, BAY.y1 + 0.065, TOWER.z);
+const dispenserTop = new THREE.Mesh(new THREE.RingGeometry(TOWER.r, 0.14, 36), greyMat);
+dispenserTop.rotation.x = -Math.PI / 2;
+dispenserTop.position.set(TOWER.x, BAY.y1 + 0.12, TOWER.z);
+const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.08, 32, 1, true), greyMat);
+collar.position.set(TOWER.x, TOWER.y0 + 0.04, TOWER.z);
+const collarRing = new THREE.Mesh(new THREE.TorusGeometry(0.141, 0.008, 8, 36), mat.accent);
 collarRing.rotation.x = Math.PI / 2;
-collarRing.position.set(TOWER.x, BAY.y1 + 0.11, TOWER.z);
-tagged('cupdrop', collar, collarRing);
+collarRing.position.set(TOWER.x, BAY.y1 + 0.12, TOWER.z);
+// steel guide rods beside the tube
+const rodA = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.9, 8), mat.steel);
+rodA.position.set(TOWER.x + 0.17, BAY.y1 + 0.45, TOWER.z - 0.1);
+tagged('cupdrop', tower, dispenser, dispenserTop, collar, collarRing, rodA);
 
 // the demo cup
 const cup = new THREE.Group();
@@ -530,7 +566,7 @@ const pourStream = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.012, 1, 10
 pourStream.position.set(NOZ.x, 0, NOZ.z);
 machine.add(pourStream);
 
-// particles: premix powder, water flow, hot rinse
+// particles: premix powder, water flow, drink flow, swirl, hot rinse, drain
 const N = 60;
 const dummy = new THREE.Object3D();
 const seeds = Array.from({ length: N }, () => [Math.random(), Math.random(), Math.random()]);
@@ -543,11 +579,12 @@ function particles(color, emissive, size) {
   machine.add(m);
   return m;
 }
-const powderP = particles(FLAVOURS[sel.flavour].powder, null, 0.009);
-const waterP = particles(0x9fdcff, COLD, 0.008);
-const rinseP = particles(0xffd2b8, HOT, 0.008);
-const swirlP = particles(0xffffff, null, 0.007);
+const powderP = particles(FLAVOURS[sel.flavour].powder, null, 0.006);
+const waterP = particles(0x9fdcff, COLD, 0.007);
+const rinseP = particles(0xffd2b8, HOT, 0.005);
+const swirlP = particles(0xffffff, null, 0.004);
 const drainP = particles(0xbfe4ff, COLD, 0.007);
+const drinkP = particles(FLAVOURS[sel.flavour].shake, null, 0.008);
 function flowAlong(mesh, curve, time, speed, jitter = 0.006) {
   for (let i = 0; i < N; i++) {
     const [a, b, c] = seeds[i];
@@ -558,8 +595,8 @@ function flowAlong(mesh, curve, time, speed, jitter = 0.006) {
   }
   mesh.instanceMatrix.needsUpdate = true;
 }
-const rinseLight = new THREE.PointLight(HOT, 0, 1.2, 1.5);
-rinseLight.position.set(BOWL.x, BOWL.y1 + 0.1, BOWL.z + 0.1);
+const rinseLight = new THREE.PointLight(HOT, 0, 0.8, 1.5);
+rinseLight.position.set(BOWL.x, BOWL.y1 + 0.08, BOWL.z + 0.1);
 machine.add(rinseLight);
 
 // ------------------------------------------------------------------ floor + ambience
@@ -606,7 +643,9 @@ function applyFlavour(i) {
   shakeCol.set(FLAVOURS[i].shake);
   cupLiquidMat.color.set(FLAVOURS[i].shake);
   powderP.material.color.set(FLAVOURS[i].powder);
+  drinkP.material.color.set(FLAVOURS[i].shake);
   swirlTex.redraw();
+  moveMixCup(i);
 }
 
 function applyCycle(t, time, driveScreen, glow) {
@@ -623,12 +662,12 @@ function applyCycle(t, time, driveScreen, glow) {
   // 4 premix dosing + water
   canisters.forEach((c, i) => setFill(c, i === sel.flavour ? c.fill - 0.12 * ease(ramp(t, 5, 6.5)) : c.fill));
   powderP.visible = t >= 5 && t < 6.6;
-  if (powderP.visible) flowAlong(powderP, powderCurves[sel.flavour], time, 0.9);
+  if (powderP.visible) flowAlong(powderP, powderCurves[sel.flavour], time, 1.6, 0.012);
   waterP.visible = t >= 5.8 && t < 7.4;
   if (waterP.visible) {
     waterP.material.color.set(sel.hot ? 0xffc2a0 : 0x9fdcff);
     waterP.material.emissive.set(sel.hot ? HOT : COLD);
-    flowAlong(waterP, waterCurve, time, 0.7, 0.004);
+    flowAlong(waterP, waterCurves[sel.flavour], time, 0.35, 0.004);
   }
 
   const level = clamp01(0.25 * ramp(t, 5.2, 6.6) + 0.65 * ease(ramp(t, 5.9, 7.4)) - 0.9 * ease(ramp(t, 8.2, 9.9)));
@@ -663,6 +702,8 @@ function applyCycle(t, time, driveScreen, glow) {
   cupLiquid.visible = fill > 0.01 && cup.visible;
   cupLiquid.scale.y = Math.max(fill * CUP_H, 0.001);
   cupLiquid.position.y = (fill * CUP_H) / 2 + 0.004;
+  drinkP.visible = t >= 7.9 && t < 9.8;
+  if (drinkP.visible) flowAlong(drinkP, drinkCurves[sel.flavour], time, 0.55, 0.004);
   pourStream.visible = t >= 8.2 && t < 9.9;
   if (pourStream.visible) {
     const top = BAY.y1 - 0.05, bottom = CUP_FLOOR + fill * CUP_H;
@@ -697,13 +738,13 @@ function applyCycle(t, time, driveScreen, glow) {
 const VIEWS = {
   hero:    { pos: [3.4, 2.8, 8.2], look: [0, 1.85, 0], shift: 0.2, xray: 0 },
   screen:  { pos: [0.9, 3.05, 3.4], look: [0, 2.9, 0.7], shift: 0.2, xray: 0 },
-  cup:     { pos: [1.3, 2.5, 3.3], look: [0, 2.15, 0.5], shift: 0.2, xray: 1 },
-  dose:    { pos: [1.0, 3.0, 3.8], look: [-0.15, 2.65, 0.2], shift: 0.2, xray: 1 },
-  mix:     { pos: [-0.75, 2.75, 2.6], look: [-0.2, 2.32, 0.42], shift: 0.2, xray: 1 },
-  collect: { pos: [1.0, 2.1, 3.0], look: [0, 1.92, 0.55], shift: 0.2, xray: 0.8 },
+  cup:     { pos: [1.5, 2.7, 3.4], look: [0.25, 2.35, 0.5], shift: 0.2, xray: 1 },
+  dose:    { pos: [0.7, 3.25, 2.5], look: [-0.23, 2.85, -0.05], shift: 0.2, xray: 1 },
+  mix:     () => ({ pos: [BOWL.x + 0.35, 3.0, 1.05], look: [BOWL.x, 2.68, 0.05], shift: 0.2, xray: 1 }),
+  collect: { pos: [1.2, 2.1, 3.0], look: [0.25, 1.92, 0.55], shift: 0.2, xray: 0.8 },
   inside:  { pos: [-3.7, 2.6, 7.2], look: [0, 1.8, 0], shift: 0, xray: 1 },
-  water:   { pos: [1.1, 1.1, 3.0], look: [-0.2, 0.5, 0.2], shift: 0.2, xray: 1 },
-  waste:   { pos: [1.5, 1.0, 2.7], look: [0.25, 0.5, 0.2], shift: 0.2, xray: 1 },
+  water:   { pos: [0.9, 1.15, 3.0], look: [-0.25, 0.5, 0.2], shift: 0.2, xray: 1 },
+  waste:   { pos: [1.4, 1.0, 2.7], look: [0.28, 0.5, 0.2], shift: 0.2, xray: 1 },
   wide:    { pos: [-3.7, 2.6, 7.2], look: [0, 1.8, 0], shift: 0, xray: 0 },
   side:    { pos: [-3.4, 2.8, 6.6], look: [0, 1.85, 0], shift: -0.22, xray: 0 },
 };
@@ -718,8 +759,9 @@ const tmpPos = new THREE.Vector3();
 const tmpLook = new THREE.Vector3();
 const isMobile = () => window.innerWidth < 900;
 
+const viewOf = (name) => { const v = VIEWS[name] ?? VIEWS.hero; return typeof v === 'function' ? v() : v; };
 function targetFor(name) {
-  const v = VIEWS[name] ?? VIEWS.hero;
+  const v = viewOf(name);
   tmpPos.set(...v.pos);
   tmpLook.set(...v.look);
   let shift = v.shift;
@@ -809,18 +851,18 @@ function tapScreen(x, y) {
 
 // ------------------------------------------------------------------ explore inside: click a part to see it working
 const FOCUS = {
-  canisters: { view: 'dose', seg: [5, 6.8], at: [-0.08, 3.1, 0.22], title: 'Premix canisters',
-    text: 'Six tall canisters (1–1.5 kg each) hold the premix powder. A motorised doser releases the exact amount for each drink, which travels down the chute and drops into the mixing cup.' },
-  mix: { view: 'mix', seg: [5.8, 9.2], at: [BOWL.x, BOWL.y1, BOWL.z + BOWL.r], title: 'Cyclone mixing cup',
-    text: 'Powder and water meet in a separate mixing cup. The water enters at an angle and spins into a cyclone vortex that blends the shake smooth, then it flows down to the nozzle.' },
-  cupdrop: { view: 'cup', seg: [3.4, 4.9], at: [0, BAY.y1 + 0.12, TOWER.z + 0.1], title: 'Automatic cup drop',
-    text: 'Cups (100–120) are stacked directly above the dispense area. For every order, one fresh cup drops straight down onto the tray.' },
-  dispense: { view: 'collect', seg: [8.1, 12.5], at: [0, 1.78, 0.68], title: 'Dispense area',
-    text: 'The shake pours through the nozzle into the cup. When the drink is ready, the lit glass door opens automatically for the customer to collect.' },
-  water: { view: 'water', seg: [5.6, 7.4], at: [-0.27, 0.62, 0.33], title: 'Water cans · 2 × 25 L',
-    text: 'Two 25-litre water cans (about 50 litres) sit at the bottom and feed the machine, so no water line is needed. Water is chilled or heated on demand for each drink.' },
-  waste: { view: 'waste', seg: [10.3, 12.9], at: [0.33, 0.5, 0.33], title: 'Waste-water bucket',
-    text: 'Rinse water from the self-clean cycle and drips from the tray drain into a collection bucket at the bottom, which is emptied during routine service.' },
+  canisters: { view: 'dose', seg: [5, 6.8], at: () => [-0.23, 3.25, -0.1], title: 'Premix canisters',
+    text: 'Six tall canisters on the top shelf hold the premix powder (1–1.5 kg each). For every drink, the right canister releases an exact dose through its spout into the mixing cup below.' },
+  mix: { view: 'mix', seg: [5.6, 9.6], at: () => [BOWL.x, FUN.top + 0.01, FUN.z + FUN.r], title: 'Cyclone mixing cup',
+    text: 'Each canister has its own grey mixing cup. The powder drops in, hot or cold water enters at an angle and spins into a cyclone vortex, and the mixed drink flows down the clear tube to the nozzle.' },
+  cupdrop: { view: 'cup', seg: [3.4, 4.9], at: () => [TOWER.x, 2.9, TOWER.z + TOWER.r], title: 'Automatic cup drop',
+    text: 'A tall clear tube holds the cups (100–120) directly above the dispense area. The round cup dispenser at its base releases one cup at a time, which drops straight down onto the tray.' },
+  dispense: { view: 'collect', seg: [7.9, 12.5], at: () => [CX, 1.78, 0.68], title: 'Dispense area',
+    text: 'The drink arrives through the clear tubes and pours from the nozzle into the cup. When it is ready, the lit glass door opens automatically for the customer to collect.' },
+  water: { view: 'water', seg: [5.6, 7.4], at: () => [-0.27, 0.66, 0.34], title: 'Water cans · 2 × 25 L',
+    text: 'Two 25-litre water cans (about 50 litres) at the bottom supply the machine, so no water line is needed. The water is pumped up to the mixing cups and chilled or heated for each drink.' },
+  waste: { view: 'waste', seg: [10.3, 12.9], at: () => [0.3, 0.56, 0.34], title: 'Waste-water bucket',
+    text: 'Rinse water from the self-clean cycle and drips from the tray drain into the lidded bucket at the bottom, which is emptied during routine service.' },
 };
 let focus = null, focusStart = 0;
 const exploreEl = document.getElementById('explore');
@@ -867,7 +909,7 @@ function updateHotspots(show) {
   const r = canvas.getBoundingClientRect();
   for (const [key, f] of Object.entries(FOCUS)) {
     const b = hotspotBtns[key];
-    hp.set(...f.at);
+    hp.set(...f.at());
     machine.localToWorld(hp);
     hp.project(camera);
     const off = hp.z > 1 || Math.abs(hp.x) > 1.05 || Math.abs(hp.y) > 1.05;
@@ -961,7 +1003,7 @@ function frame() {
   const w = window.innerWidth, h = window.innerHeight;
   camera.setViewOffset(w, h, -camShift * w, 0, w, h);
 
-  const xrayTarget = focus ? 1 : view === 'hero' && manualXray ? 1 : (VIEWS[view]?.xray ?? 0);
+  const xrayTarget = focus ? 1 : view === 'hero' && manualXray ? 1 : viewOf(view).xray;
   xray += (xrayTarget - xray) * k;
   applyXray(xray);
 
