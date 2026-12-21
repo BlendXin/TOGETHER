@@ -817,8 +817,12 @@ function targetFor(name) {
     dist = Math.max(2.0 / (TAN * availH), 0.95 / (TAN * aspect * availW)) * 1.08;
     tmpLook.y = 1.8 - (0.5 - centre) * 2 * dist * TAN; // centre the machine in that band
   } else if (mobile) {
-    dist *= 1.45;
-    tmpLook.y -= 0.35;
+    // phones: keep the close-up in the top part of the screen, the text card sits below it
+    const h = window.innerHeight;
+    const top = 70 / h, bottom = 0.6;
+    const centre = (top + bottom) / 2;
+    dist *= 1.35;
+    tmpLook.y -= (0.5 - centre) * 2 * dist * TAN;
   }
   dist *= userZoom;
   tmpPos.copy(tmpLook).addScaledVector(dir, dist);
@@ -871,6 +875,7 @@ const io = new IntersectionObserver((entries) => {
     const el = e.target;
     currentView = el.dataset.view;
     activeStep = el.dataset.step ? Number(el.dataset.step) : null;
+    document.body.classList.toggle('content-mode', el.dataset.content === '1');
     if (orderStart === null && mode === 'user') { mode = 'auto'; }
     if (focus) setFocus(null);
     document.querySelectorAll('.step').forEach((s) => s.classList.toggle('active', s === el));
@@ -879,7 +884,7 @@ const io = new IntersectionObserver((entries) => {
     resetCamera();
     orderView = false;
   }
-}, { rootMargin: '-45% 0px -45% 0px' });
+}, { rootMargin: isMobile() ? '-70% 0px -28% 0px' : '-45% 0px -45% 0px' }); // phones: the active card is the one in the lower part
 document.querySelectorAll('[data-view]').forEach((el) => io.observe(el));
 
 // ------------------------------------------------------------------ touch the machine's screen to order
