@@ -324,3 +324,8 @@ body.content-mode .wa-float { bottom: clamp(12px, 3vh, 28px); }
   .wa-float svg { width: 28px; height: 28px; }
   body.exploring .wa-float { display: none; }
 }
+
+/* Instagram button */
+.btn-ig { display: inline-flex; align-items: center; gap: 8px; color: #fff; background: linear-gradient(45deg, #f09433, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888); }
+.btn-ig svg { width: 18px; height: 18px; fill: currentColor; }
+.btn-ig:hover { box-shadow: 0 8px 30px rgba(220,39,67,.3); }
