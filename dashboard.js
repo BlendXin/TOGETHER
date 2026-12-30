@@ -315,7 +315,7 @@
       <section class="card">
         <div class="filters" style="justify-content:space-between;align-items:center">
           <h2 style="margin:0">Machines</h2>
-          <div style="display:flex;gap:10px;flex-wrap:wrap"><input type="text" id="m-q" placeholder="Search machine..." value="${esc(search)}" /><select><option>All Accounts</option><option>EasyVend</option></select></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap"><input type="text" id="m-q" placeholder="Search machine..." value="${esc(search)}" /><select><option>All Accounts</option><option>EazyVend</option></select></div>
         </div>
         <div class="mgrid" id="m-grid"></div>
       </section>`;
@@ -323,7 +323,7 @@
       const q = search.toLowerCase();
       $('#m-grid').innerHTML = MACHINES.filter((m) => (m.name + m.city).toLowerCase().includes(q)).map((m) => `
         <button class="mcard" data-m="${m.id}">
-          <span class="tag">EasyVend</span>
+          <span class="tag">EazyVend</span>
           <h3>${esc(m.name)}</h3>
           <p>${ICON.pin} (${esc(m.city)})</p>
           <p>BlendX / PAYTM</p>
@@ -347,7 +347,7 @@
         <p class="meta">Machine ID: ${m.id} · POS: · ${ICON.pin} ${esc(m.city)}</p>
         <div class="pills"><span class="pill">⏻ Active</span><span class="pill">Last Active ${m.seen}s ago</span><span class="pill">PAYTM</span></div>
         <div class="kv">
-          <div><span>Account</span><span class="tag">EasyVend</span></div>
+          <div><span>Account</span><span class="tag">EazyVend</span></div>
           <div><span>Payment Provider</span>BlendX</div>
           <div><span>Locale</span>${esc(m.locale)}</div>
           <div><span>Water Level</span>NA</div>
