@@ -111,19 +111,19 @@
     if (machine !== undefined) state.machine = machine;
     document.body.classList.remove('menu');
     const homeSide = ['summary', 'sales'].includes(page);
-    document.querySelectorAll('.side-link').forEach((b) => b.toggleAttribute('aria-current', (b.dataset.go === 'home') === homeSide));
-    document.querySelectorAll('.side-link').forEach((b) => b.getAttribute('aria-current') !== null && b.setAttribute('aria-current', 'page'));
+    const sideKey = homeSide ? 'home' : ['support', 'access'].includes(page) ? page : 'machines';
+    document.querySelectorAll('.side-link').forEach((b) => { if (b.dataset.go === sideKey) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     chips.innerHTML = homeSide
       ? `<button class="chip ${page === 'summary' ? 'on' : ''}" data-page="summary">SUMMARY</button><button class="chip ${page === 'sales' ? 'on' : ''}" data-page="sales">SALES</button>`
-      : '<button class="chip on" data-page="machines">MACHINES</button>';
+      : sideKey === 'machines' ? '<button class="chip on" data-page="machines">MACHINES</button>' : `<button class="chip on" data-page="${page}">${page.toUpperCase()}</button>`;
     stopLive();
-    ({ summary: renderSummary, sales: renderSales, machines: renderMachines, machine: renderMachine, beverages: renderBeverages })[page]();
+    ({ summary: renderSummary, sales: renderSales, machines: renderMachines, machine: renderMachine, beverages: renderBeverages, support: renderSupport, access: renderAccess })[page]();
     window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
   }
   document.addEventListener('click', (e) => {
     const side = e.target.closest('.side-link');
-    if (side) go(side.dataset.go === 'home' ? 'summary' : 'machines');
-    const chip = e.target.closest('.chip');
+    if (side) go(side.dataset.go === 'home' ? 'summary' : side.dataset.go);
+    const chip = e.target.closest('.chip[data-page]');
     if (chip) go(chip.dataset.page);
   });
   $('#hamb').addEventListener('click', () => document.body.classList.toggle('menu'));
@@ -156,92 +156,152 @@
 
   // ------------------------------------------------------------------ HOME › SUMMARY (+ live shakes illustration)
   let liveTimer = null;
+  let summaryRange = 'today';
   function stopLive() { clearInterval(liveTimer); liveTimer = null; }
   function renderSummary() {
     const now = new Date();
     const today = dayStart(now);
     const wk = new Date(today); wk.setDate(wk.getDate() - 6);
     const mo = new Date(today.getFullYear(), today.getMonth(), 1);
-    const inRange = (from) => SALES.filter((s) => s.time >= from);
-    const tSales = inRange(today);
+    const from = { today, week: wk, month: mo }[summaryRange];
+    const inRange = (f) => SALES.filter((s) => s.time >= f);
+    const rows = inRange(from);
     const byProduct = {};
-    for (const s of tSales) byProduct[s.name] = (byProduct[s.name] || 0) + s.price;
+    for (const s of rows) byProduct[s.name] = (byProduct[s.name] || 0) + s.price;
     const byMachine = {};
-    for (const s of tSales) byMachine[s.machine] = (byMachine[s.machine] || 0) + s.price;
-    const last7 = inRange(wk);
-    const hours = Array(24).fill(0);
-    for (const s of last7) hours[s.time.getHours()]++;
-    const hourSlice = hours.slice(6, 24);
-    const hmax = Math.max(...hourSlice, 1);
-    const topHours = [...hourSlice].sort((a, b) => b - a).slice(0, 3);
-    const flav = {};
-    for (const s of last7) flav[s.name] = (flav[s.name] || 0) + 1;
-    const flavList = Object.entries(flav).sort((a, b) => b[1] - a[1]).slice(0, 6);
-    const fmax = flavList[0]?.[1] || 1;
+    for (const s of rows) byMachine[s.machine] = (byMachine[s.machine] || 0) + s.price;
+    const prodList = Object.entries(byProduct).sort((a, b) => b[1] - a[1]);
+    const machList = MACHINES.map((m) => [m.name, byMachine[m.id] || 0]);
+    const rangeLabel = { today: 'Today', week: 'Last 7 days', month: 'This month' }[summaryRange];
 
     view.innerHTML = `
       <section class="card">
-        <h2>Shakes served <small>LIVE DEMO · SAMPLE NUMBERS</small></h2>
-        <div class="live">
-          <div>
-            <div class="counters">
-              <div class="counter"><b data-count="${tSales.length}" id="c-today">0</b><span>Today</span></div>
-              <div class="counter"><b data-count="${last7.length}" id="c-week">0</b><span>Last 7 days</span></div>
-              <div class="counter"><b data-count="${inRange(mo).length}" id="c-month">0</b><span>This month</span></div>
-            </div>
-            <div class="cups" id="cups" aria-hidden="true"></div>
-            <p class="ticker" id="ticker">Waiting for the next order…</p>
-          </div>
-          <div>
-            <p class="subhead" style="margin-top:0">Busy hours (last 7 days)</p>
-            <div class="hours">${hourSlice.map((v, i) => `<div class="${topHours.includes(v) ? 'peak' : ''}" style="height:${Math.max(4, (v / hmax) * 100)}%" title="${i + 6}:00 — ${v} drinks"></div>`).join('')}</div>
-            <div class="hour-labels">${hourSlice.map((_, i) => `<span>${(i + 6) % 3 === 0 ? ((i + 6) % 12 || 12) + ((i + 6) < 12 ? 'a' : 'p') : ''}</span>`).join('')}</div>
-            <p class="subhead">Top drinks (last 7 days)</p>
-            <div class="bars">${flavList.map(([n, c]) => `<div class="row"><div><b>${esc(n)}</b><small>${c} served</small></div><div class="track"><div class="fill" data-w="${(c / fmax) * 100}"></div></div></div>`).join('')}</div>
-          </div>
+        <div class="bev-head"><h2 style="margin:0">Shakes served <small>LIVE DEMO · SAMPLE NUMBERS</small></h2>
+          <div class="range">${['today', 'week', 'month'].map((r) => `<button class="chip ${r === summaryRange ? 'on' : ''}" data-range="${r}">${{ today: 'Today', week: '7 days', month: 'Month' }[r]}</button>`).join('')}</div></div>
+        <div class="counters">
+          <div class="counter"><b data-count="${inRange(today).length}" id="c-today">0</b><span>Today</span></div>
+          <div class="counter"><b data-count="${inRange(wk).length}" id="c-week">0</b><span>Last 7 days</span></div>
+          <div class="counter"><b data-count="${inRange(mo).length}" id="c-month">0</b><span>This month</span></div>
         </div>
+        <div class="cups" id="cups" aria-hidden="true"></div>
+        <p class="ticker" id="ticker">Waiting for the next order…</p>
       </section>
       <section class="card">
-        <h2>Sales Summary</h2>
-        <div class="scroll"><table><thead><tr><th>Product</th><th>Sales (₹)</th></tr></thead><tbody>
-          ${Object.entries(byProduct).sort((a, b) => b[1] - a[1]).map(([n, v]) => `<tr><td>${esc(n)}</td><td>${rupee0(v)}</td></tr>`).join('') || '<tr><td class="empty" colspan="2">No Data Available</td></tr>'}
-        </tbody></table></div>
-        <p style="margin:14px 0 0"><button class="btn" data-page-btn="sales">View Sales</button></p>
-      </section>
-      <section class="card">
-        <h2>Machines</h2>
-        <div class="scroll"><table><thead><tr><th>Machine</th><th>Sales (₹)</th></tr></thead><tbody>
-          ${MACHINES.map((m) => `<tr><td>${esc(m.name)}</td><td>${rupee0(byMachine[m.id] || 0)}</td></tr>`).join('')}
+        <h2>Machines <small>${rangeLabel.toUpperCase()}</small></h2>
+        ${donut(machList, 'machines')}
+        <div class="scroll"><table><thead><tr><th>Machine</th><th class="num">Sales</th></tr></thead><tbody>
+          ${machList.map(([n, v]) => `<tr><td>${esc(n)}<small>${MACHINES.find((m) => m.name === n)?.city ?? ''}</small></td><td class="num">${rupee0(v)}</td></tr>`).join('')}
         </tbody></table></div>
         <p style="margin:14px 0 0"><button class="btn" data-page-btn="machines">View Machines</button></p>
+      </section>
+      <section class="card">
+        <h2>Sales Summary <small>${rangeLabel.toUpperCase()}</small></h2>
+        ${prodList.length ? donut(prodList, 'products') : '<p class="empty">No Data Available</p>'}
+        <div class="scroll"><table><thead><tr><th>Product</th><th class="num">Sales</th></tr></thead><tbody>
+          ${prodList.map(([n, v]) => `<tr><td>${esc(n)}</td><td class="num">${rupee0(v)}</td></tr>`).join('') || '<tr><td class="empty" colspan="2">No Data Available</td></tr>'}
+        </tbody></table></div>
+        <p style="margin:14px 0 0"><button class="btn" data-page-btn="sales">View Sales</button></p>
       </section>`;
     view.querySelectorAll('[data-page-btn]').forEach((b) => b.addEventListener('click', () => go(b.dataset.pageBtn)));
+    view.querySelectorAll('[data-range]').forEach((b) => b.addEventListener('click', () => { summaryRange = b.dataset.range; stopLive(); renderSummary(); }));
 
-    // count up + bars grow
     requestAnimationFrame(() => {
-      view.querySelectorAll('.fill').forEach((f) => { f.style.width = f.dataset.w + '%'; });
       view.querySelectorAll('[data-count]').forEach((el) => countUp(el, Number(el.dataset.count)));
+      view.querySelectorAll('.donut circle[data-len]').forEach((c) => { c.style.strokeDasharray = `${c.dataset.len} ${DONUT_C}`; });
     });
     // cups that fill as sample orders come in
     const cups = $('#cups');
     const addCup = (color) => {
       const c = document.createElement('div'); c.className = 'cup'; c.innerHTML = `<i style="background:${color}"></i>`;
-      cups.appendChild(c); if (cups.children.length > 10) cups.firstChild.remove();
+      cups.appendChild(c); if (cups.children.length > 12) cups.firstChild.remove();
       requestAnimationFrame(() => requestAnimationFrame(() => c.classList.add('full')));
     };
-    for (const s of tSales.slice(0, 6).reverse()) addCup(colorOf(s.name));
+    for (const s of inRange(today).slice(0, 6).reverse()) addCup(colorOf(s.name));
     if (!reduce) {
       liveTimer = setInterval(() => {
         const name = pick(weights);
         const m = MACHINES[Math.floor(rnd() * MACHINES.length)];
         addCup(colorOf(name));
         $('#ticker').innerHTML = `New order: <b>${esc(name)}</b> · ${rupee0(priceOf(name))} · ${esc(m.name.split(' ')[0])} ${esc(m.city)}`;
-        const el = $('#c-today'); if (el) el.textContent = String(Number(el.textContent) + 1);
-        ['#c-week', '#c-month'].forEach((id) => { const e2 = $(id); if (e2) e2.textContent = String(Number(e2.textContent) + 1); });
+        ['#c-today', '#c-week', '#c-month'].forEach((id) => { const e2 = $(id); if (e2) e2.textContent = String(Number(e2.textContent) + 1); });
       }, 3500);
     }
   }
+
+  // donut chart (like the real dashboard): SVG ring segments + legend
+  const PIE = ['#36a2eb', '#ff6384', '#ff9f40', '#ffcd56', '#4bc0c0', '#9966ff', '#c9cbcf', '#8fd18e', '#f78fb3'];
+  const DONUT_C = 2 * Math.PI * 40;
+  function donut(list, id) {
+    const total = list.reduce((a, [, v]) => a + v, 0) || 1;
+    let off = 0;
+    const segs = list.map(([n, v], i) => {
+      const len = (v / total) * DONUT_C;
+      const s = `<circle cx="60" cy="60" r="40" fill="none" stroke="${PIE[i % PIE.length]}" stroke-width="22" data-len="${len.toFixed(2)}" style="stroke-dasharray:0 ${DONUT_C};stroke-dashoffset:${(-off).toFixed(2)}"><title>${esc(n)}: ${rupee0(v)} (${Math.round((v / total) * 100)}%)</title></circle>`;
+      off += len;
+      return s;
+    }).join('');
+    return `<div class="donut-wrap"><svg class="donut" viewBox="0 0 120 120" role="img" aria-label="${id} sales split"><g transform="rotate(-90 60 60)">${segs}</g>
+        <text x="60" y="57" text-anchor="middle" class="d-total">${rupee0(Math.round(total))}</text><text x="60" y="71" text-anchor="middle" class="d-sub">total sales</text></svg>
+      <ul class="legend">${list.map(([n, v], i) => `<li><i style="background:${PIE[i % PIE.length]}"></i>${esc(n)} <b>${Math.round((v / total) * 100)}%</b></li>`).join('')}</ul></div>`;
+  }
   function colorOf(name) { return drinks().find((x) => x.d.name === name)?.d.color || '#a0703f'; }
+
+  // ------------------------------------------------------------------ SUPPORT + ACCESS
+  function renderSupport() {
+    view.innerHTML = `
+      <section class="card">
+        <h2>Support</h2>
+        <p style="color:var(--muted);margin-top:0">Raise a ticket for any machine. In South India, BlendX Automations handles service visits and warranty claims.</p>
+        <div class="settings">
+          <div class="setting"><h4>Raise a ticket</h4><p>Pick the machine and describe the problem.</p>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <select id="t-m">${MACHINES.map((m) => `<option>${esc(m.name)}</option>`).join('')}</select>
+              <select id="t-k"><option>Drink not dispensing</option><option>Cup not dropping</option><option>Payment / QR issue</option><option>Screen not responding</option><option>Refill / premix query</option><option>Other</option></select>
+              <textarea id="t-d" rows="3" placeholder="Describe the problem"></textarea>
+              <button class="btn update" id="t-send" style="align-self:flex-start">Submit ticket</button>
+            </div></div>
+          <div class="setting"><h4>Contact BlendX support</h4><p>Vellore, Tamil Nadu · South India service</p>
+            <div class="row"><a class="btn" href="https://wa.me/919150307120" target="_blank" rel="noopener">WhatsApp</a><a class="btn" href="tel:+919150307120">Call</a><a class="btn" href="mailto:contact@blendx.co.in">Email</a></div></div>
+        </div>
+        <h2 style="margin-top:20px;font-size:18px">Recent tickets</h2>
+        <div class="scroll"><table><thead><tr><th>Ticket</th><th>Machine</th><th>Status</th></tr></thead><tbody id="t-rows"></tbody></table></div>
+      </section>`;
+    const draw = () => { $('#t-rows').innerHTML = TICKETS.map((t) => `<tr><td>${esc(t.k)}<small>${esc(t.d)}</small></td><td>${esc(t.m)}</td><td>${esc(t.s)}</td></tr>`).join(''); };
+    $('#t-send').addEventListener('click', () => {
+      TICKETS.unshift({ k: $('#t-k').value, m: $('#t-m').value, d: $('#t-d').value.trim() || 'No description', s: 'Open' });
+      $('#t-d').value = ''; draw(); toast('Ticket submitted (demo)');
+    });
+    draw();
+  }
+  const TICKETS = [
+    { k: 'Refill / premix query', m: MACHINES[0].name, d: 'Need Jar C coffee premix refill', s: 'Resolved' },
+    { k: 'Cup not dropping', m: MACHINES[1].name, d: 'Cup stack jammed after refill', s: 'Resolved' },
+  ];
+  const USERS = [
+    { n: 'BlendX Owner', r: 'Owner', a: 'All machines' },
+    { n: 'Gym Manager (sample)', r: 'Manager', a: MACHINES[0].name },
+    { n: 'Refill Staff (sample)', r: 'Staff', a: 'All machines' },
+  ];
+  function renderAccess() {
+    view.innerHTML = `
+      <section class="card">
+        <div class="bev-head"><h2>Access</h2><button class="btn update" id="u-add">+ Add user</button></div>
+        <p style="color:var(--muted);margin-top:0">Give partners and staff their own login and choose what they can see or change.</p>
+        <div class="scroll"><table><thead><tr><th>User</th><th>Role</th><th>Machines</th><th></th></tr></thead><tbody id="u-rows"></tbody></table></div>
+        <p style="color:var(--muted);font-size:13px;margin:12px 0 0">Owner: everything · Manager: sales and drinks for their machines · Staff: machine status and refills only.</p>
+      </section>`;
+    const draw = () => {
+      $('#u-rows').innerHTML = USERS.map((u, i) => `<tr><td>${esc(u.n)}</td><td>${esc(u.r)}</td><td>${esc(u.a)}</td><td>${i ? `<button class="btn red" data-del="${i}" aria-label="Remove ${esc(u.n)}">${ICON.bin}<span class="hide-sm">Remove</span></button>` : ''}</td></tr>`).join('');
+      $('#u-rows').querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => { USERS.splice(+b.dataset.del, 1); draw(); toast('User removed'); }));
+    };
+    $('#u-add').addEventListener('click', () => openModal('Add user', `
+      <label>Name<input type="text" id="u-n" placeholder="e.g. Branch Manager" /></label>
+      <div class="two"><label>Role<select id="u-r"><option>Manager</option><option>Staff</option><option>Owner</option></select></label>
+      <label>Machines<select id="u-a"><option>All machines</option>${MACHINES.map((m) => `<option>${esc(m.name)}</option>`).join('')}</select></label></div>`,
+      [['Add', 'update', () => { const n = $('#u-n').value.trim(); if (!n) { toast('Please enter a name'); return false; } USERS.push({ n, r: $('#u-r').value, a: $('#u-a').value }); draw(); toast('User added (demo)'); }], ['Cancel', 'red', () => {}]]));
+    draw();
+  }
+
   function countUp(el, to) {
     if (reduce) { el.textContent = to; return; }
     const t0 = performance.now();
@@ -514,6 +574,6 @@
   }
 
   // start: allow deep links like dashboard.html#machines
-  const startPage = { '#sales': 'sales', '#machines': 'machines', '#beverages': 'beverages' }[location.hash] || 'summary';
+  const startPage = { '#sales': 'sales', '#machines': 'machines', '#beverages': 'beverages', '#support': 'support', '#access': 'access' }[location.hash] || 'summary';
   go(startPage, MACHINES[0].id);
 })();
