@@ -329,3 +329,17 @@ body.content-mode .wa-float { bottom: clamp(12px, 3vh, 28px); }
 .btn-ig { display: inline-flex; align-items: center; gap: 8px; color: #fff; background: linear-gradient(45deg, #f09433, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888); }
 .btn-ig svg { width: 18px; height: 18px; fill: currentColor; }
 .btn-ig:hover { box-shadow: 0 8px 30px rgba(220,39,67,.3); }
+
+/* owner dashboard promo */
+.dash-promo { padding-top: 14vh; padding-bottom: 6vh; }
+.dash-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: clamp(20px, 4vw, 48px); align-items: center; }
+.dash-shot { display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 14px; background: #2d2d2f; border: 1px solid var(--line); text-decoration: none; color: var(--text); transition: transform .2s ease, border-color .2s ease; }
+.dash-shot:hover { transform: translateY(-3px); border-color: var(--accent); }
+.ds-top { display: flex; gap: 6px; }
+.ds-top i { width: 10px; height: 10px; border-radius: 50%; background: #55565c; }
+.ds-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ds-stats b { background: #424245; border-radius: 10px; padding: 14px; font: 600 20px var(--font-head); }
+.ds-bars { display: flex; flex-direction: column; gap: 8px; }
+.ds-bars i { height: 14px; border-radius: 5px; background: #8fd18e; }
+.ds-note { font-size: 12px; color: var(--accent); }
+@media (max-width: 900px) { .dash-grid { grid-template-columns: 1fr; } }
